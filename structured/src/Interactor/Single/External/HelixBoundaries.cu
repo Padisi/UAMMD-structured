@@ -11,6 +11,7 @@
 #include <thrust/device_vector.h>
 
 #include <cub/cub.cuh>
+#include <cuda/functional>
 
 #include "ExternalTabulated.cuh"
 
@@ -80,7 +81,7 @@ namespace External{
                 }
 
                 // Perform block-wide reduction to find the minimum distance
-                real blockMin = BlockReduce(temp_storage).Reduce(threadData, cub::Min());
+                real blockMin = BlockReduce(temp_storage).Reduce(threadData, ::cuda::minimum<>{});
 
                 if (threadIdx.x == 0) {
                     minDistance = min(minDistance, blockMin);

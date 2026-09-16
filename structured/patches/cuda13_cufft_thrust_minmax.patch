@@ -1,0 +1,82 @@
+diff --git a/src/Integrator/BDHI/DoublyPeriodic/StokesSlab/spreadInterp.cuh b/src/Integrator/BDHI/DoublyPeriodic/StokesSlab/spreadInterp.cuh
+index c186b81..7ec07b9 100644
+--- a/src/Integrator/BDHI/DoublyPeriodic/StokesSlab/spreadInterp.cuh
++++ b/src/Integrator/BDHI/DoublyPeriodic/StokesSlab/spreadInterp.cuh
+@@ -1,3 +1,4 @@
++#include <cuda/std/algorithm>
+ #include "global/defines.h"
+ #include"misc/ChevyshevUtils.cuh"
+ #include"FastChebyshevTransform.cuh"
+@@ -26,12 +27,12 @@ struct Gaussian{
+ 
+       inline __host__  __device__ int3 getSupport(int3 cell) const{
+ 	real ch = real(-0.5)*H*cospi((real(cell.z))/(nz-1));
+-	real zmax = thrust::min(ch+rmax, H*real(0.5));
++	real zmax = cuda::std::min(ch+rmax, H*real(0.5));
+ 	int czt = int((nz)*(acos(real(-2.0)*(zmax)/H)/real(M_PI)));
+-	real zmin = thrust::max(ch-rmax, -H*real(0.5));
++	real zmin = cuda::std::max(ch-rmax, -H*real(0.5));
+ 	int czb = int((nz)*(acos(real(-2.0)*(zmin)/H)/real(M_PI)));
+-	int sz = 2*thrust::max(czt-cell.z, cell.z-czb)+1;
+-	return make_int3(support.x, support.y, thrust::min(sz, support.z));
++	int sz = 2*cuda::std::max(czt-cell.z, cell.z-czb)+1;
++	return make_int3(support.x, support.y, cuda::std::min(sz, support.z));
+       }
+ 
+       inline __host__  __device__ real phiX(real r) const{
+@@ -50,7 +51,7 @@ struct Gaussian{
+ 	else{
+ 	  real top_rimg =  H-2*pi.z+r;
+ 	  real bot_rimg = -H-2*pi.z+r;
+-	  real rimg = thrust::min(fabs(top_rimg), fabs(bot_rimg));
++	  real rimg = cuda::std::min(fabs(top_rimg), fabs(bot_rimg));
+ 	  real phi_img = rimg>=rmax?real(0.0):prefactor*exp(tau*rimg*rimg);
+ 	  real phi = prefactor*exp(tau*r*r);
+ 	  return phi - phi_img;
+@@ -88,11 +89,11 @@ struct Gaussian{
+ 
+       inline __host__  __device__ int3 getSupport(real3 pos, int3 cell) const{
+ 	real bound = H*real(0.5);
+-	real ztop = thrust::min(pos.z+rmax, bound);
+-	real zbot = thrust::max(pos.z-rmax, -bound);
++	real ztop = cuda::std::min(pos.z+rmax, bound);
++	real zbot = cuda::std::max(pos.z-rmax, -bound);
+ 	int czb = int((nz-1)*(acos(ztop/bound)/real(M_PI)));
+ 	int czt = int((nz-1)*(acos(zbot/bound)/real(M_PI)));
+-	int sz = 2*thrust::max(cell.z - czb, czt - cell.z)+1;
++	int sz = 2*cuda::std::max(cell.z - czb, czt - cell.z)+1;
+ 	return make_int3(support.x, support.y, sz);
+       }
+ 
+@@ -108,7 +109,7 @@ struct Gaussian{
+       inline __host__  __device__ real phiZ(real r, real3 pi) const{
+ 	real top_rimg =  H-real(2.0)*pi.z+r;
+ 	real bot_rimg = -H-real(2.0)*pi.z+r;
+-	real rimg = thrust::min(fabs(top_rimg), fabs(bot_rimg));
++	real rimg = cuda::std::min(fabs(top_rimg), fabs(bot_rimg));
+ 	real phi_img = bm.phi(rimg/a)/a;
+ 	real phi = bm.phi(r/a)/a;
+ 	return phi - phi_img;
+diff --git a/src/utils/cufftDebug.h b/src/utils/cufftDebug.h
+index 3056bb6..0000000 100644
+--- a/src/utils/cufftDebug.h
++++ b/src/utils/cufftDebug.h
+@@ -24,12 +24,18 @@
+     case CUFFT_SETUP_FAILED:   return "CUFFT_SETUP_FAILED\n";
+     case CUFFT_INVALID_SIZE:   return "CUFFT_INVALID_SIZE\n";
+     case CUFFT_UNALIGNED_DATA: return "CUFFT_UNALIGNED_DATA\n";
++#if CUFFT_VERSION < 12000
+     case   CUFFT_INCOMPLETE_PARAMETER_LIST: return "CUFFT_INCOMPLETE_PARAMETER_LIST \n";
++#endif
+     case   CUFFT_INVALID_DEVICE:            return "CUFFT_INVALID_DEVICE \n";
++#if CUFFT_VERSION < 12000
+     case   CUFFT_PARSE_ERROR:               return "CUFFT_PARSE_ERROR    \n";
++#endif
+     case   CUFFT_NO_WORKSPACE:              return "CUFFT_NO_WORKSPACE   \n";
+     case   CUFFT_NOT_IMPLEMENTED:           return "CUFFT_NOT_IMPLEMENTED \n";
++#if CUFFT_VERSION < 12000
+     case   CUFFT_LICENSE_ERROR:             return "CUFFT_LICENSE_ERROR  \n";
++#endif
+ #ifdef CUFFT_NOT_SUPPORTED
+     case   CUFFT_NOT_SUPPORTED:             return "CUFFT_NOT_SUPPORTED  \n";
+ #endif

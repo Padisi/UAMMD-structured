@@ -1,0 +1,17 @@
+diff --git a/src/Integrator/Hydro/BDHI_quasi2D.cu b/src/Integrator/Hydro/BDHI_quasi2D.cu
+index 72a9c8b..5bb57c1 100644
+--- a/src/Integrator/Hydro/BDHI_quasi2D.cu
++++ b/src/Integrator/Hydro/BDHI_quasi2D.cu
+@@ -207,10 +207,10 @@ namespace uammd{
+       sys->log<System::DEBUG2>("[BDHI::BDHI2D] Setting vels to zero...");
+       thrust::fill(thrust::cuda::par.on(st2), particleVels.begin(), particleVels.end(), real2());
+       if(interactors.size() > 0 or (hydroKernel->hasThermalDrift() and temperature > 0)){
+-	thrust::fill(thrust::cuda::par.on(st), gridVels.begin(), gridVels.end(), typename decltype(gridVels)::value_type());
++	thrust::fill(thrust::cuda::par.on(st), gridVels.begin(), gridVels.end(), real2());
+       }
+       if(interactors.size() > 0 or temperature > 0){
+-	thrust::fill(thrust::cuda::par.on(st), gridVelsFourier.begin(), gridVelsFourier.end(), typename decltype(gridVelsFourier)::value_type());
++	thrust::fill(thrust::cuda::par.on(st), gridVelsFourier.begin(), gridVelsFourier.end(), cufftComplex2());
+       }
+       auto force = pd->getForce(access::location::gpu, access::mode::write);
+       thrust::fill(thrust::cuda::par.on(st2), force.begin(), force.end(), real4());

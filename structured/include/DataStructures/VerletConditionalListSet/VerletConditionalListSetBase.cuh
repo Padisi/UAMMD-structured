@@ -9,6 +9,7 @@
 
 #include<thrust/device_vector.h>
 #include<thrust/host_vector.h>
+#include<thrust/iterator/counting_iterator.h>
 
 #include <memory>
 #include <string>
@@ -27,7 +28,7 @@ namespace structured{
 
         public:
 
-            using StrideIterator = cub::CountingInputIterator<int>;
+            using StrideIterator = thrust::counting_iterator<int>;
 
             struct NeighbourListData{
                 int   N;

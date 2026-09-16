@@ -53,6 +53,9 @@ if (BUILD_LIBRARY)
     GIT_REPOSITORY ${UAMMD_REPO_URL}
     GIT_TAG        ${UAMMD_TAG}
     PATCH_COMMAND git apply ${PROJECT_SOURCE_DIR}/structured/patches/inline.patch
+    COMMAND git apply ${PROJECT_SOURCE_DIR}/structured/patches/cuda13_container_reverse_iterator.patch
+    COMMAND git apply ${PROJECT_SOURCE_DIR}/structured/patches/cuda13_cufft_thrust_minmax.patch
+    COMMAND git apply ${PROJECT_SOURCE_DIR}/structured/patches/cuda13_bdhi_quasi2d_typename.patch
     UPDATE_DISCONNECTED TRUE
   )
   FetchContent_MakeAvailable(uammd)

@@ -12,6 +12,8 @@
 
 #include "Definitions/Computations.cuh"
 
+#include <cuda/std/functional>
+
 namespace uammd{
 namespace structured{
 namespace Interactor{
@@ -145,7 +147,7 @@ namespace Interactor{
             //1              , tipParam.list[1] , id2index[tipParam.list[1]],
             //...
 
-            struct reductionIndex2TipIndex: public thrust::unary_function<int,int>{
+            struct reductionIndex2TipIndex{
 
                 const int* __restrict__ id2index;
                 const int* __restrict__ tipIds;
@@ -409,7 +411,7 @@ namespace Interactor{
                                                        nAFM,
                                                        bufferOffset_d.begin(),
                                                        bufferOffset_d.begin()+1,
-                                                       cub::Sum(),
+                                                       ::cuda::std::plus<>{},
                                                        real(0.0), //Initial value
                                                        0);
 
@@ -423,7 +425,7 @@ namespace Interactor{
                                                        nAFM,
                                                        bufferOffset_d.begin(),
                                                        bufferOffset_d.begin()+1,
-                                                       cub::Sum(),
+                                                       ::cuda::std::plus<>{},
                                                        make_real4(0.0), //Initial value
                                                        0);
 
@@ -492,7 +494,7 @@ namespace Interactor{
                                                            nAFM,
                                                            bufferOffset_d.begin(),
                                                            bufferOffset_d.begin()+1,
-                                                           cub::Sum(),
+                                                           ::cuda::std::plus<>{},
                                                            real(0.0), //Initial value
                                                            st);
                         CudaCheckError();
@@ -543,7 +545,7 @@ namespace Interactor{
                                                            nAFM,
                                                            bufferOffset_d.begin(),
                                                            bufferOffset_d.begin()+1,
-                                                           cub::Sum(),
+                                                           ::cuda::std::plus<>{},
                                                            make_real4(0.0), //Initial value
                                                            st);
                         CudaCheckError();
