@@ -106,6 +106,12 @@ namespace Interactor {
 }}}
 
 
+/*@uammd-base
+name: Interactor
+inherits: Grouped
+section: forceField
+@*/
+
 // Macro for registering a standard interactor
 #define __REGISTER_INTERACTOR__(type, subType, ...)                                                                    \
     namespace {                                                                                                        \

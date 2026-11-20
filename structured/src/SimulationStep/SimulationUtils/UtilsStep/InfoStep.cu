@@ -86,6 +86,11 @@ class InfoStep: public SimulationStepBase {
 
 }}}}
 
+/*@uammd-schema
+type: [UtilsStep, InfoStep]
+inherits: SimulationStep
+description: Prints the current step, the estimated remaining time and the mean FPS.
+@*/
 REGISTER_SIMULATION_STEP(
     UtilsStep,InfoStep,
     uammd::structured::SimulationStep::SimulationUtils::InfoStep

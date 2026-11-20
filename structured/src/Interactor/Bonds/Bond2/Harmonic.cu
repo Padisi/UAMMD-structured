@@ -349,16 +349,50 @@ namespace Bond2{
 
 }}}}
 
+/*@uammd-schema
+type: [Bond2, Harmonic]
+inherits: Bond2
+description: >-
+  Harmonic spring between two particles. Spring constant and
+  equilibrium distance are given per bond.
+latex: 'U = \frac{1}{2}K(r-r_0)^2'
+data:
+  K:  {type: real, units: 'energy/distance^2', doc: Spring constant}
+  r0: {type: real, units: distance, doc: Equilibrium distance}
+@*/
 REGISTER_BOND_INTERACTOR(
     Bond2,Harmonic,
     uammd::structured::Interactor::BondsInteractor<uammd::structured::Potentials::Bond2::Harmonic>
 )
 
+/*@uammd-schema
+type: [Bond2, HarmonicCommon_K]
+inherits: Bond2
+description: >-
+  Harmonic spring between two particles with a spring constant common
+  to all bonds. The equilibrium distance is given per bond.
+latex: 'U = \frac{1}{2}K(r-r_0)^2'
+parameters:
+  K:  {type: real, units: 'energy/distance^2', doc: Spring constant common to all bonds}
+data:
+  r0: {type: real, units: distance, doc: Equilibrium distance}
+@*/
 REGISTER_BOND_INTERACTOR(
     Bond2,HarmonicCommon_K,
     uammd::structured::Interactor::BondsInteractor<uammd::structured::Potentials::Bond2::HarmonicCommon_K>
 )
 
+/*@uammd-schema
+type: [Bond2, HarmonicCommon_K_r0]
+inherits: Bond2
+description: >-
+  Harmonic spring between two particles with spring constant and
+  equilibrium distance common to all bonds.
+latex: 'U = \frac{1}{2}K(r-r_0)^2'
+parameters:
+  K:  {type: real, units: 'energy/distance^2', doc: Spring constant common to all bonds}
+  r0: {type: real, units: distance, doc: Equilibrium distance common to all bonds}
+@*/
 REGISTER_BOND_INTERACTOR(
     Bond2,HarmonicCommon_K_r0,
     uammd::structured::Interactor::BondsInteractor<uammd::structured::Potentials::Bond2::HarmonicCommon_K_r0>

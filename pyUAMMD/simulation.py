@@ -30,6 +30,9 @@ from .appending import appendSimulationStep
 from .appending import appendForceField
 from .appending import appendPatchyParticles
 
+from ._builder import TypedSimulationMixin
+from . import plugins
+
 launcherLoaded = False
 try:
     from .utils.launcher.pyUAMMDlauncher import UAMMDlauncher
@@ -37,7 +40,7 @@ try:
 except:
     pass
 
-class simulation:
+class simulation(TypedSimulationMixin):
 
     availModes      = ["batchId","modelId"]
 
@@ -156,6 +159,10 @@ class simulation:
             simEntries = [entry for entry in simEntries if "simulationStep" not in entry]
             sim2appEntries = [entry for entry in sim2appEntries if "simulationStep" not in entry]
 
+            #Plugins are merged below, they may differ
+            simEntries = [entry for entry in simEntries if not entry.startswith("plugins")]
+            sim2appEntries = [entry for entry in sim2appEntries if not entry.startswith("plugins")]
+
             if len(simEntries) != len(sim2appEntries):
                 self.logger.error("Trying to append simulations with different entries while using mode \"batchId\"")
                 raise Exception("Trying to append simulations with different entries")
@@ -202,6 +209,8 @@ class simulation:
                          self,sim2app,mode,idOffset,modeOffset,self.availGroupTypes,
                          self.id_labels, self.id_list_labels,self.type_labels,
                          ignoredEntriesType=["PatchyParticles"])
+
+        plugins.merge_sections(self.sim, sim2app.sim)
 
     def write(self,output:str,legacy:bool=False):
         self.logger.debug("Writing to json...")
@@ -272,4 +281,10 @@ class simulation:
             self.logger.error("UAMMDlauncher is not available")
             raise Exception("UAMMDlauncher is not available")
         else:
-            UAMMDlauncher(self.sim)
+            sim = self.sim
+            if "plugins" in sim:
+                # Load the plugin libraries into this process (they register their
+                # components in the core) and hand the core a JSON without the section.
+                plugins.load_section(sim["plugins"])
+                sim = {k: v for k, v in sim.items() if k != "plugins"}
+            UAMMDlauncher(sim)

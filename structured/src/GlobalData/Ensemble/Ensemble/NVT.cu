@@ -49,6 +49,14 @@ namespace Ensemble{
 
 }}}
 
+/*@uammd-schema
+type: [Ensemble, NVT]
+inherits: Ensemble
+description: Canonical ensemble with fixed box and temperature.
+data:
+  box:         {type: real3, units: distance, doc: 'Simulation box size (Lx, Ly, Lz)'}
+  temperature: {type: real, units: temperature, doc: Temperature}
+@*/
 REGISTER_ENSEMBLE(
     Ensemble,NVT,
     uammd::structured::Ensemble::NVT

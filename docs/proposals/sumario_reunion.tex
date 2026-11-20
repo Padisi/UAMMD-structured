@@ -1,0 +1,658 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{enumitem}
+\usepackage{array}
+\usepackage{textcomp}
+\usepackage[hidelinks]{hyperref}
+
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+% Sin babel-spanish: traducimos a mano los nombres que usamos
+\renewcommand{\contentsname}{Índice}
+\renewcommand{\tablename}{Tabla}
+\renewcommand{\lstlistingname}{Listado}
+
+\definecolor{codebg}{RGB}{246,246,246}
+\definecolor{codekw}{RGB}{0,70,140}
+\definecolor{codecm}{RGB}{110,110,110}
+\definecolor{codestr}{RGB}{150,40,30}
+\definecolor{recbg}{RGB}{232,242,232}
+\definecolor{recrule}{RGB}{60,130,60}
+
+\lstset{
+  basicstyle=\ttfamily\small,
+  backgroundcolor=\color{codebg},
+  keywordstyle=\color{codekw}\bfseries,
+  commentstyle=\color{codecm}\itshape,
+  stringstyle=\color{codestr},
+  frame=single, rulecolor=\color{black!15},
+  breaklines=true, columns=fullflexible,
+  showstringspaces=false, upquote=true,
+  xleftmargin=4pt, xrightmargin=4pt,
+  literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1 {ñ}{{\~n}}1
+           {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1 {Ñ}{{\~N}}1
+}
+\lstdefinelanguage{yaml}{morecomment=[l]{\#}, morestring=[b]', morestring=[b]"}
+
+\newcommand{\code}[1]{\texttt{#1}}
+
+% Caja de recomendación
+\newcommand{\rec}[1]{%
+  \par\smallskip\noindent
+  \fcolorbox{recrule}{recbg}{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{%
+    \textbf{Recomendación.} #1}}\par\medskip}
+
+% Tabla de pros y contras
+\newenvironment{proscons}{%
+  \par\smallskip\noindent
+  \tabularx{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.2\linewidth}YY@{}}
+  \toprule
+  \textbf{Opción} & \textbf{A favor} & \textbf{En contra} \\
+  \midrule}{%
+  \bottomrule
+  \endtabularx\par\smallskip}
+
+\newcounter{dec}
+\newcommand{\decision}[1]{%
+  \refstepcounter{dec}%
+  \subsection*{D\arabic{dec}. #1}%
+  \addcontentsline{toc}{subsection}{D\arabic{dec}. #1}}
+
+\title{Sumario para la reunión de grupo\\[2pt]
+\large Decisiones a tomar antes de empezar con el esquema de entrada,\\
+la API tipada de pyUAMMD y la estrategia de tests}
+\author{Grupo UAMMD-structured}
+\date{Noviembre 2026}
+
+\begin{document}
+\maketitle
+
+\noindent
+Este documento recoge, de forma breve, todas las decisiones que han ido
+apareciendo al diseñar el refactor. Complementa a la propuesta técnica
+(\code{propuesta\_pyUAMMD\_tipado.tex}), que explica el diseño en detalle. Para
+cada decisión se da el contexto, las opciones con sus pros y contras, un
+ejemplo y una recomendación. La idea es salir de la reunión con todas ellas
+cerradas, o al menos con las que bloquean el inicio del trabajo
+(sección~\ref{sec:orden}).
+
+\paragraph{Punto de partida.} Ya hay una prueba de concepto en la rama
+\code{pytest}: el ejemplo de dos partículas unidas por un muelle se construye
+desde Python sin escribir ninguna clave del JSON a mano y produce una
+trayectoria idéntica byte a byte a la versión escrita a mano. Cubre 10
+componentes (Bond2 Harmonic y sus variantes, VelocityVerlet, InfoStep,
+WriteStep, Units, Types, Ensemble y la información de la simulación).
+
+\tableofcontents
+
+%=====================================================================
+\section*{Resumen de decisiones}
+\addcontentsline{toc}{section}{Resumen de decisiones}
+%=====================================================================
+
+{\small
+\begin{longtable}{@{}p{0.05\linewidth}p{0.36\linewidth}p{0.52\linewidth}@{}}
+\toprule
+\textbf{} & \textbf{Decisión} & \textbf{Recomendación} \\
+\midrule
+\endhead
+\multicolumn{3}{@{}l}{\textit{Arquitectura}} \\
+D1  & Dónde vive la fuente de verdad      & En el código C++ (\code{declareInput}), no en comentarios \\
+D2  & Validación del JSON en el binario   & Estricta, con modo aviso durante la transición \\
+D3  & Código generado: repo o build       & En el repo, con comprobación en la CI \\
+D4  & Documentación                       & Generada desde el esquema; retirar \code{Components.json} \\
+\multicolumn{3}{@{}l}{\textit{API de Python}} \\
+D5  & Nombres de clases                   & Uno a uno con UAMMD; alias opcionales después \\
+D6  & Integradores y \code{steps}         & \code{steps} en el constructor; todo con \code{sim.add} \\
+D7  & Nombres de las entradas del JSON    & Automáticos, con \code{name=} opcional \\
+D8  & Referencias entre secciones         & Objetos, no strings \\
+D9  & Elección automática de variante     & No por ahora \\
+D10 & Compatibilidad con la API de dicts  & Mantenerla; ambas conviven \\
+\multicolumn{3}{@{}l}{\textit{Tests}} \\
+D11 & Organización de los tests           & Cuatro capas: contratos, propios, golden, validación \\
+D12 & Cómo se marcan las propiedades      & Traits heredados de la familia, excepciones con motivo \\
+D13 & Capacidades (energía, Hessiana\ldots) & Deducidas del código, nunca declaradas \\
+D14 & Test propio por módulo              & Obligatorio, contra una referencia independiente \\
+D15 & Golden antes de migrar              & Sí, con el binario actual \\
+\multicolumn{3}{@{}l}{\textit{Valores de ejemplo y unidades}} \\
+D16 & Valores \code{example}              & Obligatorios, en unidades reducidas, de orden 1 y no triviales \\
+D17 & Anotación de unidades               & Gramática estricta y pequeña; \code{custom} como salida \\
+D18 & Parser de unidades                  & Propio, con sintaxis estándar; pint solo para conversión concreta \\
+\multicolumn{3}{@{}l}{\textit{Proceso e infraestructura}} \\
+D19 & Precisión en los tests              & SINGLE y DOUBLE, con tolerancias por precisión \\
+D20 & CI y GPU                            & API en cada PR; física con GPU en cada PR o diaria; validación nocturna \\
+D21 & Plan de migración                   & Por familias, asistida por IA, con revisión humana \\
+D22 & Versionado del esquema              & Versión/commit dentro de \code{schema.json} \\
+D23 & Idioma y estilo                     & Inglés; convenciones fijas para unidades y descripciones \\
+\bottomrule
+\end{longtable}
+}
+
+%=====================================================================
+\section{Arquitectura}
+%=====================================================================
+
+\decision{Dónde vive la fuente de verdad}
+\label{d:fuente}
+
+Cada módulo tiene que declarar en algún sitio qué parámetros y datos necesita.
+A partir de esa declaración se genera todo lo demás (\code{schema.json}, la
+API de Python, la documentación y los tests).
+
+\textbf{A) Bloque YAML en un comentario + linter.} Es lo que hace la prueba de
+concepto, y el patrón de Kubernetes (\code{// +kubebuilder:...}).
+\begin{lstlisting}[language=yaml]
+/*@uammd-schema
+type: [Bond2, HarmonicCommon_K]
+inherits: Bond2
+parameters:
+  K:  {type: real, units: 'energy/distance^2', doc: Spring constant, example: 2.1}
+data:
+  r0: {type: real, units: distance, doc: Equilibrium distance, example: 1.2}
+@*/
+\end{lstlisting}
+
+\textbf{B) Declaración en C++ que el binario usa al leer.} Es el patrón de
+MOOSE (\code{validParams()}) y CP2K.
+\begin{lstlisting}[language=C++]
+static void declareInput(InputSpec& in){
+    in.parameter<real>("K").units("energy/distance^2")
+                           .doc("Spring constant").example(2.1);
+    in.data<real>("r0").units("distance")
+                       .doc("Equilibrium distance").example(1.2);
+}
+// y el binario puede volcarlo: UAMMDlauncher --schema > schema.json
+\end{lstlisting}
+
+\begin{proscons}
+A: comentarios &
+  No toca el C++ ni obliga a recompilar. Ya está hecha. Migración barata y reversible. &
+  Puede desincronizarse del código: el linter usa regex y tiene huecos (plantillas, macros, lecturas condicionales). No da validación en el binario. \\
+\addlinespace
+B: código &
+  No puede desincronizarse: la declaración es lo que se usa para leer. Validación de la entrada gratis. Las plantillas las resuelve el compilador. Los plugins se autodescriben. &
+  Hay que tocar la lectura de los $\sim$176 módulos y recompilar. Generar pyUAMMD necesita un binario (o un \code{schema.json} commiteado). \\
+\end{proscons}
+
+\rec{B. Estamos en v0, sin usuarios externos que dependan de cómo leen su
+entrada los módulos, así que es el momento más barato para hacerlo. La
+migración es mecánica y se puede acelerar con herramientas de IA siempre que
+haya verificación automática (D15, D21). La parte Python de la prueba de
+concepto se reutiliza tal cual, y los bloques YAML ya escritos sirven como
+test de regresión de la migración.}
+
+\decision{Validación del JSON en el binario}
+
+Hoy, un parámetro opcional mal escrito se ignora en silencio: si escribes
+\code{"apend": true} en un \code{WriteStep}, el binario usa el valor por
+defecto y no avisa. Con la opción B el binario conoce la lista de claves
+válidas y puede actuar.
+
+\begin{proscons}
+Estricta (error) &
+  Las erratas se detectan siempre, también en JSON escritos a mano o por otras herramientas. &
+  Algunos JSON existentes que hoy ``funcionan'' dejarán de hacerlo. \\
+\addlinespace
+Permisiva (aviso) &
+  No rompe nada. &
+  Los avisos se pierden en el log; el problema de fondo sigue. \\
+\end{proscons}
+
+\rec{Estricta, con un modo de aviso activable (flag o variable de entorno)
+solo durante la transición. El mensaje de error debe sugerir la clave
+correcta: \code{unknown parameter "apend"; did you mean "append"?}.}
+
+\decision{Código generado: en el repo o en el build}
+
+\begin{proscons}
+Commitear &
+  Se ve en los diffs y en las revisiones de los PR. pyUAMMD se instala sin compilar UAMMD. &
+  Ficheros generados en el repo; hay que acordarse de regenerarlos. \\
+\addlinespace
+Generar en el build &
+  No hay ficheros generados en el repo. &
+  Instalar pyUAMMD exige el binario compilado. Los cambios en la API no se ven en los PR. \\
+\end{proscons}
+
+\rec{Commitear \code{schema.json} y el código Python generado, y que la CI
+compruebe que están al día (\code{generate -{}-check}). Olvidarse de
+regenerar se convierte en un fallo de CI, no en un bug.}
+
+\decision{Documentación}
+
+Hoy la documentación de cada módulo (\code{docs/**/*.rst}) se escribe a mano y
+\code{Components.json} duplica lo que ya dicen los \code{REGISTER\_*}.
+
+\rec{Generar las páginas de referencia de cada módulo (tipo, parámetros,
+datos, unidades, ejemplo JSON y ejemplo Python) desde el esquema, y dejar a
+mano solo las páginas explicativas. Retirar \code{Components.json} cuando
+\code{schema.json} lo cubra. Ventaja añadida: la migración desde los
+\code{.rst} actuales sacará a la luz errores que ya existen en la
+documentación.}
+
+%=====================================================================
+\section{API de Python}
+%=====================================================================
+
+\decision{Nombres de las clases}
+
+Las clases generadas se llaman como en UAMMD. Eso produce algunos nombres poco
+idiomáticos en Python.
+
+\begin{lstlisting}[language=Python]
+Units.None_()                                   # None es palabra reservada
+WriteStep.WriteStep(..., outputFormat=WriteStep.WriteStep.OutputFormat.sp)
+Bond2.HarmonicCommon_K_r0(...)
+\end{lstlisting}
+
+\begin{proscons}
+Uno a uno &
+  Correspondencia trivial con el JSON y la documentación. Cero ambigüedad. &
+  Algunos nombres largos o feos. \\
+\addlinespace
+Alias idiomáticos &
+  Más agradables (\code{Units.Reduced}, \code{Output.Write}). &
+  Dos nombres para lo mismo; hay que mantener la tabla de alias. \\
+\addlinespace
+Renombrar en C++ &
+  Arregla el problema en origen. &
+  Rompe todos los JSON existentes. \\
+\end{proscons}
+
+\rec{Uno a uno como nombre canónico. Si se quieren alias, que se declaren en el
+propio esquema del módulo (no en una tabla aparte) y se añadan después,
+cuando la API esté estable. Aprovechar la v0 para corregir en C++ solo los
+casos realmente confusos.}
+
+\decision{Integradores y número de pasos}
+
+Todo se añade con \code{sim.add(...)} menos los integradores, porque los pasos
+no están en la entrada del integrador sino en una tabla aparte
+(\code{integrator/schedule}).
+
+\begin{lstlisting}[language=Python]
+sim.addIntegrator(Verlet.VelocityVerlet(timeStep=dt), steps=10000)   # hoy
+sim.add(Verlet.VelocityVerlet(timeStep=dt, steps=10000))             # propuesta
+\end{lstlisting}
+
+\begin{proscons}
+\code{addIntegrator} &
+  Separa lo que lee el C++ de lo que organiza pyUAMMD. &
+  Rompe la uniformidad: hay que recordar un método distinto. \\
+\addlinespace
+\code{steps} en \code{add} &
+  Mínimo cambio. &
+  \code{steps} aparece en \code{add} para todos los componentes; el autocompletado lo sugiere para un bond. \\
+\addlinespace
+\code{steps} en el constructor &
+  Todo es \code{sim.add}; el IDE lo muestra como obligatorio en cada integrador. &
+  El constructor mezcla parámetros del C++ con uno que solo usa pyUAMMD. \\
+\end{proscons}
+
+\rec{\code{steps} en el constructor, declarado una vez en la base
+\code{Integrator} como campo de pyUAMMD (el linter y la validación lo
+ignoran). El orden de ejecución es el orden en que se añaden.}
+
+\decision{Nombres de las entradas del JSON}
+
+Las secciones \code{integrator}, \code{forceField} y \code{simulationStep}
+tienen entradas con nombre libre (\code{"spring"}, \code{"verlet"}\ldots). La
+prueba de concepto los genera a partir del tipo (\code{"VelocityVerlet"},
+\code{"InfoStep\_2"}) y permite darlos con \code{name=}.
+
+\rec{Automáticos por defecto, con \code{name=} opcional. Solo importan cuando
+hay que referirse a una entrada desde otra, y eso debería hacerse con objetos
+(D8), no con nombres.}
+
+\decision{Referencias entre secciones}
+
+Varias entradas apuntan a otras por nombre: el \code{group} de un interactor,
+la \code{condition} de un NonBonded (una lista de vecinos), el integrador en
+el schedule o el tipo de una partícula. Hoy son strings y un error solo se
+descubre al ejecutar.
+
+\begin{lstlisting}[language=Python]
+nl = sim.add(VerletConditionalListSet.NonExclIntra_Excl(...))
+sim.add(NonBonded.LennardJonesType1(condition=nl.inter, ...))    # objeto
+sim.add(NonBonded.LennardJonesType1(condition="inter", ...))     # string (hoy)
+\end{lstlisting}
+
+\rec{Objetos. Ya funciona así con los tipos de partícula
+(\code{A = types.add(...)}; \code{addParticles(type=A)}). El esquema marca
+estos campos con \code{ref:} y pyUAMMD acepta el objeto (y, por
+compatibilidad, el string). Es la mejora de más valor para el usuario después
+de la propia API tipada.}
+
+\decision{Elección automática de variante}
+
+Muchos módulos tienen variantes que solo cambian qué parámetros son comunes
+(\code{Harmonic}, \code{HarmonicCommon\_K}, \code{HarmonicCommon\_K\_r0}).
+pyUAMMD podría elegir la variante según los argumentos:
+\code{Bond2.Harmonic(K=1.0, r0=[...])} pasaría a \code{HarmonicCommon\_K}
+porque \code{K} es escalar.
+
+\rec{No por ahora. Es cómodo, pero hace menos explícito qué se ejecuta y
+complica los mensajes de error. Se puede añadir más adelante sin romper nada.}
+
+\decision{Compatibilidad con la API de diccionarios}
+
+\rec{Mantenerla. El JSON que se genera es idéntico, así que la API tipada y la
+de diccionarios (\code{sim["global"] = \{...\}}) pueden mezclarse. Los scripts
+actuales y \code{append}/merge siguen funcionando sin cambios.}
+
+%=====================================================================
+\section{Tests}
+%=====================================================================
+
+\decision{Organización de los tests}
+
+Revisando cómo lo hacen HOOMD-blue y LAMMPS, los proyectos serios separan los
+tests en capas:
+
+\begin{itemize}[nosep]
+  \item \textbf{HOOMD}: fixtures compartidas (\code{simulation\_factory},
+        \code{two\_particle\_snapshot\_factory}\ldots), una tabla
+        \code{\_valid\_params()} sobre la que se ejecutan tests genéricos para
+        todos los potenciales (p.\,ej.\ \code{test\_force\_energy\_relationship},
+        F~=~$-$dU/dr), valores de referencia calculados con Mathematica
+        (\code{forces\_and\_energies.json}), tests específicos por familia y un
+        repositorio aparte (\code{hoomd-validation}) con validación
+        estadística larga.
+  \item \textbf{LAMMPS}: un YAML por estilo con energías y fuerzas de
+        referencia, un único runner genérico por categoría, regeneración con
+        el propio binario y un informe de cobertura
+        (\code{check\_tests.py}).
+\end{itemize}
+
+\begin{table}[h]
+\centering
+\begin{tabularx}{\linewidth}{@{}lYY@{}}
+\toprule
+\textbf{Capa} & \textbf{Qué comprueba} & \textbf{Quién la escribe} \\
+\midrule
+1. Contratos genéricos & Propiedades comunes a una sección o familia (F~=~$-\nabla$U, el tiempo avanza, ruido blanco\ldots) &
+  Una vez, para todos los módulos \\
+2. Tests propios & La física concreta del módulo contra una referencia independiente &
+  El autor del módulo \\
+3. Golden & Que nada cambia sin querer (energías y fuerzas guardadas) &
+  Se generan automáticamente \\
+4. Validación & Estadística larga (distribuciones, conservación a largo plazo) &
+  Pocos, por el grupo \\
+\bottomrule
+\end{tabularx}
+\caption{Capas de tests propuestas.}
+\end{table}
+
+\rec{Las cuatro capas, con fixtures compartidas para que un test propio cueste
+unas 10 líneas. Los tests propios en un árbol que replica
+\code{structured/src} (\code{test/physics/Interactors/Bond2/test\_Harmonic.py}),
+para que cada autor sepa dónde van los suyos.}
+
+\decision{Cómo se marca qué propiedades cumple un módulo (traits)}
+\label{d:traits}
+
+Para que el test genérico de conservatividad se aplique a un interactor hay
+que saber que es conservativo. Con muchos módulos, el riesgo es que estas
+marcas diverjan.
+
+\begin{proscons}
+Opt-in (el módulo declara lo que cumple) &
+  Explícito. &
+  Si se olvida, el módulo no se testea y nadie se entera. \\
+\addlinespace
+Opt-out (la familia lo da por hecho; el módulo declara excepciones con motivo) &
+  Un módulo nuevo se testea sin hacer nada. Las excepciones quedan documentadas. &
+  Hay que elegir bien los valores por defecto de cada familia. \\
+\end{proscons}
+
+\begin{lstlisting}[language=yaml]
+# Base: todo interactor es conservativo salvo que diga lo contrario
+traits: [interactor.conservative, interactor.newton3]
+# Módulo que no lo cumple
+notTraits:
+  interactor.conservative: "energy() not implemented, only force()"
+\end{lstlisting}
+
+\rec{Opt-out, con estas reglas para evitar la divergencia:
+\begin{itemize}[nosep]
+  \item vocabulario cerrado en un único registro, con espacio de nombres por
+        sección (\code{interactor.*}, \code{integrator.*});
+  \item \textbf{un trait = un test}: no existe un trait sin el test que lo
+        verifica;
+  \item una matriz de cobertura (módulo $\times$ trait) commiteada, para que
+        cualquier excepción nueva aparezca en el diff del PR;
+  \item si una familia acumula muchas excepciones, se corrige el valor por
+        defecto de la base.
+\end{itemize}}
+
+\decision{Capacidades: qué calcula cada módulo}
+
+Energía, fuerza, Hessiana, stress, derivada respecto a $\lambda$,
+fuerzas por pares\ldots{} El C++ ya lo detecta en tiempo de compilación
+(\code{Definitions/SFINAE.cuh}).
+
+\rec{Deducirlas del código y volcarlas al esquema; nunca declararlas a mano.
+Así los tests de capacidad (p.\,ej.\ la Hessiana es la derivada de la fuerza)
+se aplican solos y es imposible declarar una capacidad que no existe.}
+
+\decision{Test propio obligatorio por módulo}
+
+Los contratos genéricos solo detectan incoherencias internas: un potencial con
+el signo o el factor equivocado en energía \emph{y} fuerza pasa F~=~$-\nabla$U.
+Para detectar física mal implementada hace falta una referencia independiente.
+
+\begin{lstlisting}[language=Python]
+def test_energy_matches_analytic(evaluate, two_particles):
+    sim, (i, j) = two_particles(distance=1.7)
+    sim.add(Bond2.Harmonic(ids=[(i, j)], K=2.0, r0=1.2))
+    assert evaluate(sim).energy.sum() == approx(0.5*2.0*(1.7-1.2)**2, rel=1e-5)
+\end{lstlisting}
+
+\begin{proscons}
+Obligatorio &
+  Toda la física tiene al menos una comprobación independiente. &
+  Más trabajo por módulo (aunque sea poco). \\
+\addlinespace
+Opcional &
+  Menos fricción para añadir módulos. &
+  Muchos módulos solo tendrán tests genéricos. \\
+\end{proscons}
+
+\rec{Obligatorio para módulos nuevos; para los existentes, que el informe de
+cobertura marque los que no lo tienen y se vayan añadiendo por familia.
+La referencia debe ser independiente del código (fórmula analítica,
+Mathematica, artículo), como hace HOOMD.}
+
+\decision{Datos golden antes de migrar}
+
+Si se elige la opción B (D1), hay que reescribir la lectura de todos los
+módulos. Los golden son energías y fuerzas guardadas para la configuración de
+ejemplo de cada módulo, como los YAML de LAMMPS.
+
+\rec{Generarlos con el binario actual \emph{antes} de empezar a migrar. Cada
+módulo migrado tiene que reproducirlos. Es la red de seguridad que hace viable
+la migración asistida: si un cambio altera los resultados, salta el test. Los
+cambios intencionados regeneran el golden y se ven en el PR.}
+
+%=====================================================================
+\section{Valores de ejemplo y unidades}
+%=====================================================================
+
+\decision{Valores \code{example}}
+
+Para construir cada módulo en los tests (y para los ejemplos de la
+documentación y el contexto de los LLMs) hace falta un valor razonable de cada
+parámetro. No sirve \code{default}: significa ``lo que usa el C++ si no lo
+pasas'', y muchos parámetros obligatorios no tienen.
+
+\begin{proscons}
+Unidades reducidas (kB=1, $\varepsilon\approx1$, $\sigma\approx1$) &
+  Un solo juego de valores. Los contratos genéricos no dependen de las unidades. Mejor condicionamiento numérico en precisión simple. &
+  Pueden parecer raros a quien trabaja con kcal/mol·Å. \\
+\addlinespace
+Un juego por sistema de unidades &
+  Valores ``realistas''. &
+  Varios juegos que mantener y que se desincronizan. \\
+\end{proscons}
+
+\rec{Obligatorio en todo parámetro sin \code{default}, en unidades reducidas.
+Valores de orden 1 pero \textbf{distintos entre sí y distintos de 1}: con
+$\sigma = \varepsilon = 1$, un bug que intercambie $\sigma$ y $\varepsilon$ no
+se detecta (HOOMD usa 0.5/1.0/1.5; LAMMPS números como 2.322). La mayoría de
+valores se pueden sacar de \code{OldTests/*/parameters.json}. Para la
+documentación, la misma maquinaria de escalado (D17) puede mostrar los
+ejemplos también en kcal/mol·Å.}
+
+\decision{Anotación de unidades}
+
+Con unidades anotadas de forma formal se pueden escalar todas las magnitudes y
+comprobar automáticamente la consistencia dimensional: escalar longitudes por
+$\lambda$ y energías por $\varepsilon$ debe dar $E' = \varepsilon E$ y
+$F' = (\varepsilon/\lambda)F$. Este test detecta unidades mal documentadas
+(\code{energy/distance} en vez de \code{energy/distance\^{}2}) y constantes
+escritas a mano en el código. Cambiando la tabla de conversión, el mismo test
+comprueba que los módulos usan el kB y el factor eléctrico del módulo
+\code{Units} en lugar de escribirlos a mano.
+
+\begin{lstlisting}
+units   := expr | dimensionless | custom
+expr    := factor (("*" | "/") factor)*
+factor  := NAME ("^" ENTERO)?
+NAME    := distance | energy | mass | time | temperature | charge | angle
+         | force | velocity | pressure | viscosity | diffusion | ...  (alias)
+\end{lstlisting}
+
+\begin{proscons}
+Texto libre &
+  Sin fricción. &
+  No sirve para tests; las erratas pasan. \\
+\addlinespace
+Gramática estricta &
+  Habilita el test de escalado. Las erratas dan error. Misma notación que ya usan los \code{.rst}. &
+  Casos raros (dimensión que depende de otro parámetro, tablas). \\
+\end{proscons}
+
+\rec{Gramática estricta pero pequeña, con salidas explícitas:
+\code{dimensionless} para exponentes y factores relativos, y \code{custom}
+(con su excepción en \code{notTraits}) para lo que no encaja, como los
+coeficientes de un polinomio. Introducirla de forma gradual: si la anotación
+está, tiene que ser válida; pasa a ser obligatoria por familias al terminar su
+migración.}
+
+\decision{Parser de unidades: propio o librería}
+
+\begin{proscons}
+Propio &
+  Unas 40 líneas; vocabulario cerrado; mensajes de error a medida; sin dependencias. &
+  Código nuestro que mantener (poco). \\
+\addlinespace
+pint / astropy / unyt &
+  Estándar y probado. &
+  Modelan unidades concretas (m, kg), no dimensiones abstractas en la base de UAMMD (donde la energía es dimensión base). Dependencia grande para usar un 5\,\%. \\
+\end{proscons}
+
+\rec{Parser propio con la sintaxis estándar de pint/UDUNITS, que vive solo en
+el generador. En \code{schema.json} se guarda el texto y el vector de
+exponentes ya resuelto (\code{"dims": \{"energy": 1, "distance": -2\}}), así
+que ningún consumidor vuelve a parsear. pint, solo si más adelante se quiere
+aceptar unidades concretas en la API (\code{pip install pyUAMMD[units]}).}
+
+%=====================================================================
+\section{Proceso e infraestructura}
+%=====================================================================
+
+\decision{Precisión numérica en los tests}
+
+UAMMD se compila por defecto en precisión simple. Las diferencias finitas en
+\code{float} tienen ruido de redondeo, y una tolerancia pensada para
+\code{double} daría falsos fallos.
+
+\rec{Tolerancias que dependan de la precisión del binario (en la opción B, el
+esquema volcado puede incluirla). Ejecutar la batería con compilación SINGLE y
+DOUBLE: en DOUBLE las tolerancias pueden ser estrictas, lo que permite
+distinguir un bug real del ruido del \code{float}.}
+
+\decision{Integración continua y GPU}
+
+\rec{Tres niveles, con markers de pytest:
+\begin{itemize}[nosep]
+  \item tests de API y de esquema (sin GPU): en cada PR;
+  \item contratos genéricos, tests propios y golden
+        (\code{@pytest.mark.gpu}): en cada PR si hay runner con GPU, o en una
+        ejecución diaria si no; cada lanzamiento tarda $\sim$0.4\,s;
+  \item validación estadística (\code{@pytest.mark.validate}): nocturna o
+        antes de cada release.
+\end{itemize}
+Hay que decidir de qué máquina con GPU disponemos para la CI.}
+
+\decision{Plan de migración}
+
+\rec{Por familias, un PR por familia, en este orden: SimulationSteps,
+Integrators, Global, Bonds, Single/Set/AFM, NonBonded y, al final,
+PatchyParticles y las secciones del núcleo. La parte mecánica, asistida por
+IA (Claude Code); cada módulo tiene que compilar, reproducir su golden (D15)
+y validar los ejemplos de su documentación. La revisión la hace alguien que
+conozca esa familia. Es paralelizable entre los miembros del grupo.}
+
+\decision{Versionado del esquema}
+
+Si pyUAMMD y el binario instalado no corresponden a la misma versión,
+pyUAMMD puede generar entradas que el binario no entiende.
+
+\rec{Incluir la versión o el commit en \code{schema.json}. Con la opción B, el
+binario lo compara al leer el JSON y avisa si no coincide; pyUAMMD también
+puede pedirle el esquema directamente al binario instalado.}
+
+\decision{Idioma y estilo}
+
+\rec{Descripciones y documentación en inglés, como el código. Fijar unas
+convenciones: una frase de descripción que empieza por lo que hace el módulo;
+unidades siempre con la gramática de D17; fórmula en \code{latex} cuando la
+haya. Documentar también \code{pip install -e .} como forma de instalación
+para desarrollo (hay entornos con instalaciones rotas de pyUAMMD).}
+
+%=====================================================================
+\section{Orden de las decisiones}
+\label{sec:orden}
+%=====================================================================
+
+No todas bloquean el inicio del trabajo. Propuesta de qué cerrar en esta
+reunión y qué puede esperar:
+
+\begin{table}[h]
+\centering
+\begin{tabularx}{\linewidth}{@{}lY@{}}
+\toprule
+\textbf{Cuándo} & \textbf{Decisiones} \\
+\midrule
+Cerrar en la reunión (bloquean el inicio) &
+  D1 (fuente de verdad), D2 (validación), D5 (nombres), D16 (\code{example}),
+  D17 (unidades), D15 (golden antes de migrar), D21 (plan de migración). \\
+\addlinespace
+Antes de migrar la primera familia &
+  D3 (código generado), D6 (integradores), D11--D14 (tests), D19--D20 (precisión y CI). \\
+\addlinespace
+Pueden esperar &
+  D4 (documentación generada), D7, D8 (referencias como objetos), D9, D18, D22, D23. \\
+\bottomrule
+\end{tabularx}
+\caption{Qué decidir y cuándo.}
+\end{table}
+
+\paragraph{Siguiente paso propuesto tras la reunión.} Implementar el núcleo de
+la opción elegida para los 10 componentes de la prueba de concepto, junto con
+la infraestructura mínima de tests (\code{evaluate()}, el constructor de
+enlaces, el test genérico de conservatividad, el golden de Harmonic y un test
+propio analítico). Con eso se validan a la vez la arquitectura y las capas 1 a 3
+de tests antes de migrar en masa.
+
+\end{document}

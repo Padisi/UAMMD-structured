@@ -1,0 +1,715 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{enumitem}
+\usepackage{array}
+\usepackage{textcomp}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\usepackage[hidelinks]{hyperref}
+
+% Sin babel-spanish: traducimos a mano los nombres que usamos
+\renewcommand{\contentsname}{Índice}
+\renewcommand{\tablename}{Tabla}
+\renewcommand{\figurename}{Figura}
+\renewcommand{\lstlistingname}{Listado}
+
+\definecolor{codebg}{RGB}{246,246,246}
+\definecolor{codekw}{RGB}{0,70,140}
+\definecolor{codecm}{RGB}{110,110,110}
+\definecolor{codestr}{RGB}{150,40,30}
+
+\lstset{
+  basicstyle=\ttfamily\small,
+  backgroundcolor=\color{codebg},
+  keywordstyle=\color{codekw}\bfseries,
+  commentstyle=\color{codecm}\itshape,
+  stringstyle=\color{codestr},
+  frame=single, rulecolor=\color{black!15},
+  breaklines=true, columns=fullflexible,
+  showstringspaces=false, upquote=true,
+  xleftmargin=4pt, xrightmargin=4pt,
+  literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1 {ñ}{{\~n}}1
+           {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1 {Ñ}{{\~N}}1
+}
+\lstdefinelanguage{yaml}{
+  morecomment=[l]{\#},
+  morestring=[b]', morestring=[b]",
+}
+
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\optA}{\textbf{Opción~A}}
+\newcommand{\optB}{\textbf{Opción~B}}
+
+\title{Propuesta: esquemas de entrada declarados en el código\\
+y API tipada para pyUAMMD}
+\author{Grupo UAMMD-structured}
+\date{Noviembre 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Proponemos que cada módulo de UAMMD-structured declare, junto a su código, qué
+parámetros y datos necesita. A partir de esa única fuente de verdad se generan
+automáticamente un esquema en JSON consumible por herramientas y LLMs, una API
+de Python tipada (\code{pyUAMMD}) y la documentación. Planteamos dos formas de
+implementar la fuente de verdad: (A) metadatos en comentarios del \code{.cu}
+vigilados por un linter, o (B) una declaración en el propio código C++ que el
+binario usa para validar la entrada y que puede volcar como esquema. Ya existe
+una prueba de concepto de la opción A en la que el ejemplo de dos partículas
+unidas por un muelle se construye sin ninguna clave del JSON escrita a mano y
+produce una trayectoria idéntica byte a byte a la de la versión escrita a mano.
+Como el proyecto está todavía en la versión 0, recomendamos la opción B: cuesta
+más tocar todos los módulos ahora, pero elimina la desincronización por
+construcción y añade validación de la entrada en el binario. La mitad Python de
+la prueba de concepto se reutiliza tal cual en ambas opciones.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+%=====================================================================
+\section{Motivación}
+%=====================================================================
+
+Hoy, para usar un módulo de UAMMD-structured hay que conocer de memoria las
+palabras clave del JSON de entrada: el par \code{["Bond2","HarmonicCommon\_K"]},
+qué va en \code{parameters} y qué en \code{data}, los \code{labels} exactos
+(\code{id\_i}, \code{r0}\ldots), los nombres fijos de las secciones
+(\code{global/units}, \code{integrator/schedule}\ldots) o los valores válidos de
+campos como \code{outputFormat}. Esa información está repartida en cuatro sitios
+que nadie sincroniza:
+
+\begin{enumerate}[nosep]
+  \item \textbf{El código C++}: \code{data.getParameter<real>("K")},
+        \code{bondParametersMap.at("r0")}, strings sueltos.
+  \item \textbf{\code{Components.json}}: clase, subclase y fichero, duplicando
+        lo que ya dice el \code{REGISTER\_*}.
+  \item \textbf{La documentación} (\code{docs/**/*.rst}): escrita a mano, con
+        parámetros, tipos y unidades.
+  \item \textbf{pyUAMMD}: no sabe nada de los módulos, solo manipula
+        diccionarios.
+\end{enumerate}
+
+Consecuencias:
+\begin{itemize}[nosep]
+  \item Una errata en una clave no se detecta hasta ejecutar, y a veces ni eso:
+        un parámetro opcional mal escrito se ignora silenciosamente.
+  \item La documentación diverge del código sin que nadie se entere.
+  \item Ni los autocompletadores ni los LLMs tienen de dónde sacar qué
+        argumentos acepta cada módulo, así que se inventan claves.
+  \item Añadir un módulo nuevo exige tocar varios sitios y no hay forma de
+        comprobar que se ha hecho bien.
+\end{itemize}
+
+%=====================================================================
+\section{La propuesta en una página}
+%=====================================================================
+
+\begin{enumerate}
+  \item \textbf{Una única fuente de verdad por módulo}, junto a su código:
+        descripción, fórmula, parámetros y datos por entrada (tipo, unidades,
+        documentación, opcionalidad, valores por defecto y valores permitidos).
+        Hay dos maneras de escribirla (sección~\ref{sec:opciones}).
+  \item \textbf{Lo común se declara una vez} en las clases base (los ids de un
+        enlace, el parámetro \code{group}, el \code{intervalStep} de los
+        simulation steps, la sección del JSON a la que va cada familia) y los
+        módulos lo heredan.
+  \item \textbf{Un esquema único, \code{schema.json}}, con todos los
+        componentes. Es el contrato entre el C++ y todo lo demás.
+  \item \textbf{Generación automática a partir del esquema}:
+        \begin{itemize}[nosep]
+          \item clases Python con firma explícita, tipos y docstrings
+                (\code{Bond2.Harmonic(ids=..., K=..., r0=...)});
+          \item las páginas \code{.rst} de la documentación;
+          \item el contexto para LLMs y herramientas.
+        \end{itemize}
+  \item \textbf{El formato JSON de entrada no cambia.} pyUAMMD sigue generando
+        exactamente el mismo JSON y la API de diccionarios actual sigue
+        funcionando.
+\end{enumerate}
+
+%=====================================================================
+\section{Estado actual: prueba de concepto}
+%=====================================================================
+
+En la rama \code{pytest} hay una prueba de concepto, implementada con la
+\optA{}, que cubre todo lo que necesita el ejemplo del muelle:
+
+\begin{table}[h]
+\centering
+\begin{tabularx}{\linewidth}{lY}
+\toprule
+\textbf{Sección} & \textbf{Componentes documentados} \\
+\midrule
+system          & \code{Simulation.Information} \\
+global          & \code{Units.None}, \code{Types.Basic}, \code{Ensemble.NVT} \\
+integrator      & \code{Verlet.VelocityVerlet} (+ bases \code{Integrator}, \code{IntegratorNVT}) \\
+forceField      & \code{Bond2.Harmonic}, \code{HarmonicCommon\_K}, \code{HarmonicCommon\_K\_r0} \\
+simulationStep  & \code{UtilsStep.InfoStep}, \code{WriteStep.WriteStep} \\
+\bottomrule
+\end{tabularx}
+\caption{Componentes cubiertos por la prueba de concepto.}
+\end{table}
+
+\paragraph{Resultados.}
+\begin{itemize}[nosep]
+  \item El ejemplo \code{Examples/spring\_typed.py} produce el mismo JSON que
+        \code{Examples/spring.py} (salvo los nombres de las entradas, que ahora
+        se generan automáticamente) y, ejecutado en GPU, una trayectoria
+        \code{output.sp} idéntica byte a byte.
+  \item 25 tests (\code{test/schema/}): equivalencia de JSON, validación de
+        tipos, enums, referencias a tipos de partícula, orden del schedule y
+        detección de desincronización por el linter.
+  \item En C++ solo se han añadido comentarios: no hace falta recompilar.
+\end{itemize}
+
+\subsection{Antes y después}
+
+\begin{lstlisting}[language=Python,caption={Antes: diccionarios con claves escritas a mano.}]
+sim["global"] = {
+  "units": {"type": ["Units", "None"]},
+  "types": {"type": ["Types", "Basic"],
+            "labels": ["name", "mass", "radius", "charge"],
+            "data": [["A", 1.0, 0.5, 0.0]]},
+  "ensemble": {"type": ["Ensemble", "NVT"],
+               "labels": ["box", "temperature"],
+               "data": [[[L, L, L], 0.0]]}}
+sim["integrator"] = {
+  "verlet": {"type": ["Verlet", "VelocityVerlet"],
+             "parameters": {"timeStep": dt}},
+  "schedule": {"type": ["Schedule", "Integrator"],
+               "labels": ["order", "integrator", "steps"],
+               "data": [[1, "verlet", nSteps]]}}
+...
+sim["simulationStep"] = {"output": {"type": ["WriteStep", "WriteStep"],
+    "parameters": {"intervalStep": 100, "outputFilePath": "output",
+                   "outputFormat": "sp"}}}
+\end{lstlisting}
+
+\begin{lstlisting}[language=Python,caption={Después: API tipada generada.}]
+sim.add(Units.None_())
+types = Types.Basic()
+A = types.add(name="A", mass=1.0, radius=0.5, charge=0.0)  # referencia
+sim.add(types)
+sim.add(Ensemble.NVT(box=(L, L, L), temperature=0.0))
+
+sim.addIntegrator(Verlet.VelocityVerlet(timeStep=dt), steps=nSteps)
+
+p = sim.addParticles(position=[(-0.75, 0, 0), (0.75, 0, 0)], type=A)
+sim.add(Bond2.HarmonicCommon_K_r0(ids=[(p[0], p[1])], K=K, r0=r0))
+
+sim.add(WriteStep.WriteStep(intervalStep=100, outputFilePath="output",
+        outputFormat=WriteStep.WriteStep.OutputFormat.sp))
+\end{lstlisting}
+
+Los únicos strings que quedan son datos elegidos por el usuario (nombre de la
+simulación, nombre del tipo, ruta de salida). Los errores (argumento que
+falta, tipo incorrecto, formato inexistente, número de ids por enlace,
+longitudes inconsistentes, tipo de partícula no definido) saltan al construir
+el objeto, con un mensaje claro, y no al ejecutar.
+
+%=====================================================================
+\section{Parte común a ambas opciones}
+\label{sec:comun}
+%=====================================================================
+
+Independientemente de cómo se escriba la fuente de verdad, todo lo que va
+desde \code{schema.json} hacia fuera es igual. Esta parte ya está hecha en la
+prueba de concepto y se reutiliza en ambas opciones.
+
+\subsection{Modelo del esquema}
+
+\paragraph{Por componente.} \code{type} (\code{[Clase, Subclase]}),
+\code{section} (dónde va en el JSON), \code{kind} (forma de la entrada, ver
+tabla~\ref{tab:kinds}), \code{particles}, \code{key}, \code{description},
+\code{latex}, \code{parameters}, \code{data} y \code{requires} (campos de
+ParticleData necesarios, p.\,ej.\ \code{charge}).
+
+\paragraph{Por campo.} \code{type} (\code{int}, \code{ullint}, \code{real},
+\code{bool}, \code{string}, \code{real2..4}, \code{int2..4}), \code{doc},
+\code{units}, \code{optional}, \code{default}, \code{choices} (genera un
+\code{Enum} en Python) y \code{ref} (el campo apunta a otra entidad, p.\,ej.\ un
+grupo).
+
+\begin{table}[h]
+\centering
+\begin{tabularx}{\linewidth}{llY}
+\toprule
+\textbf{kind} & \textbf{Ejemplo} & \textbf{Forma en el JSON / en Python} \\
+\midrule
+\code{parameters} & Integradores, steps & solo \code{parameters}; kwargs \\
+\code{bond}       & Bond1--4            & parámetros comunes + tabla por enlace; \code{ids=[(i,j),...]} \\
+\code{singleRow}  & Ensemble            & tabla de una fila; kwargs escalares \\
+\code{rows}       & Types               & tabla que se rellena con \code{.add()}, que devuelve una referencia \\
+\bottomrule
+\end{tabularx}
+\caption{Formas de entrada soportadas en la prueba de concepto.}
+\label{tab:kinds}
+\end{table}
+
+\subsection{Piezas de pyUAMMD}
+
+\begin{itemize}[nosep]
+  \item Código generado a partir de \code{schema.json}: un módulo por clase en
+        los paquetes \code{System}, \code{Global}, \code{Integrators},
+        \code{Interactors} y \code{SimulationSteps} de \code{pyUAMMD}.
+  \item Código escrito a mano: \code{\_component.py} (validación y conversión
+        a dict) y \code{\_builder.py} (\code{sim.add}, \code{addIntegrator},
+        \code{addParticles}).
+  \item Los componentes no son \code{dict}: el código de \code{append}/merge
+        usa \code{type(v) is dict}, así que se guardan como dicts planos
+        mediante \code{to\_dict()}.
+\end{itemize}
+
+%=====================================================================
+\section{Dos opciones para la fuente de verdad}
+\label{sec:opciones}
+%=====================================================================
+
+\subsection{\optA: metadatos en comentarios y linter}
+
+Es lo que hace la prueba de concepto, y el mismo patrón que usa Kubernetes
+(marcadores \code{// +kubebuilder:...} procesados por \code{controller-gen}).
+Junto a cada \code{REGISTER\_*} se escribe un bloque YAML dentro de un
+comentario; un script lo extrae, resuelve la herencia y genera
+\code{schema.json}.
+
+\begin{lstlisting}[language=yaml,caption={\optA: bloque en \code{Harmonic.cu}.}]
+/*@uammd-schema
+type: [Bond2, HarmonicCommon_K]
+inherits: Bond2                 # aporta id_i, id_j, group y la sección
+description: >-
+  Harmonic spring between two particles with a spring constant common
+  to all bonds. The equilibrium distance is given per bond.
+latex: 'U = \frac{1}{2}K(r-r_0)^2'
+parameters:
+  K:  {type: real, units: 'energy/distance^2', doc: Spring constant}
+data:
+  r0: {type: real, units: distance, doc: Equilibrium distance}
+@*/
+REGISTER_BOND_INTERACTOR(Bond2, HarmonicCommon_K, ...)
+\end{lstlisting}
+
+Las bases se declaran igual, con bloques \code{/*@uammd-base ... @*/} en las
+clases base (\code{Grouped}, \code{Interactor}, \code{Bond2}\ldots).
+
+\paragraph{El linter.} Como el compilador no ve los comentarios, un script
+(\code{devtools/schema/uammd\_schema.py lint}) busca la clase registrada,
+extrae lo que lee (\code{getParameter}, \code{.at()}, \code{["x"]}) y lo
+compara con el bloque: parámetros leídos sin documentar, documentados que no se
+leen, tipos distintos y opcionalidad incoherente. Es un análisis por
+expresiones regulares, no un parser de C++: cuando no puede verificar un
+módulo (plantillas, macros, lecturas condicionales), avisa en vez de fallar.
+
+\subsection{\optB: declaración en el propio código}
+
+Es el patrón de MOOSE (\code{validParams()}) y de CP2K: cada módulo declara su
+entrada con una pequeña API de C++, el binario usa esa declaración para
+\emph{validar} el JSON antes de construir el módulo, y puede volcar todas las
+declaraciones registradas como \code{schema.json}.
+
+\begin{lstlisting}[language=C++,caption={\optB: declaración en \code{Harmonic.cu} (API propuesta, todavía no implementada).}]
+struct HarmonicCommon_K_ {
+
+    static void declareInput(InputSpec& in){
+        in.description("Harmonic spring between two particles with a "
+                       "spring constant common to all bonds.");
+        in.latex(R"(U = \frac{1}{2}K(r-r_0)^2)");
+        in.parameter<real>("K").units("energy/distance^2")
+                               .doc("Spring constant");
+        in.data<real>("r0").units("distance").doc("Equilibrium distance");
+    }
+
+    static StorageData getStorageData(..., DataEntry& data){
+        StorageData storage;
+        storage.K = data.getParameter<real>("K"); // error si "K" no está declarado
+        return storage;
+    }
+    ...
+};
+\end{lstlisting}
+
+\paragraph{Cómo encaja en lo que ya existe.}
+\begin{itemize}[nosep]
+  \item \textbf{Registro}: las macros \code{REGISTER\_*} ya conocen el tipo
+        concreto; guardarían además un puntero a su \code{declareInput} en un
+        registro global de esquemas.
+  \item \textbf{Herencia}: con herencia de C++ normal. Por ejemplo,
+        \code{BondsInteractor<B>::declareInput} añadiría \code{group} y los
+        ids (\code{id\_i}, \code{id\_j}) y después llamaría a
+        \code{B::declareInput}. Las plantillas no son un problema porque lo
+        resuelve el compilador, no una regex.
+  \item \textbf{Validación}: antes de llamar al constructor, la factoría
+        compara el \code{DataEntry} con la declaración: claves desconocidas,
+        obligatorias que faltan, tipos y \code{choices}. Los valores por
+        defecto se rellenan desde la declaración y dejan de estar repetidos
+        en el código.
+  \item \textbf{Lectura}: \code{getParameter} y \code{getData} comprueban que
+        la clave está declarada. Así, leer algo no declarado es un error que
+        aparece en el primer test.
+  \item \textbf{Volcado}: \code{UAMMDlauncher -{}-schema > schema.json}. A
+        partir de ahí, todo es la parte común (sección~\ref{sec:comun}).
+\end{itemize}
+
+\subsection{Comparación}
+
+\begin{table}[h]
+\centering
+\begin{tabularx}{\linewidth}{lYY}
+\toprule
+ & \textbf{A: comentarios + linter} & \textbf{B: declaración en el código} \\
+\midrule
+Sincronización con el código & La vigila el linter (regex, con huecos) &
+  Garantizada por construcción \\
+Validación del JSON en el binario & No (una errata en un opcional sigue pasando) &
+  Sí, para todos los módulos \\
+Cambios en C++ & Solo comentarios &
+  API nueva + tocar la lectura de todos los módulos \\
+Recompilar & No & Sí \\
+Plantillas y macros & Difíciles para el linter & Las resuelve el compilador \\
+Módulos externos / plugins & Necesitan ejecutar el script sobre sus fuentes &
+  Se autodescriben al cargarse \\
+Generar pyUAMMD & Sin compilar (solo Python) &
+  Requiere un binario compilado (o un \code{schema.json} commiteado) \\
+Coste de migración & Bajo; sin riesgo para el binario &
+  Alto; hay que revisar los 176 módulos \\
+Reversibilidad & Total & Baja, una vez migrado \\
+\bottomrule
+\end{tabularx}
+\caption{Comparación de las dos opciones.}
+\end{table}
+
+\subsection{Recomendación}
+
+Recomendamos la \optB{} como solución definitiva, por tres razones:
+
+\begin{enumerate}
+  \item \textbf{Estamos en la v0.} No hay todavía usuarios externos que
+        dependan de cómo leen su entrada los módulos. Cambiarlo ahora es mucho
+        más barato que después, y es el momento natural para hacerlo.
+  \item \textbf{Elimina el problema en lugar de vigilarlo.} Con la \optA{}
+        el linter reduce la desincronización, pero no la impide. Con la
+        \optB{} la declaración \emph{es} lo que se usa para leer, así que no
+        puede mentir.
+  \item \textbf{Añade validación de la entrada al binario}, algo que hoy no
+        existe y que beneficia también a quien escribe el JSON a mano o con
+        otra herramienta.
+\end{enumerate}
+
+El coste principal, tocar los $\sim$176 módulos, es un trabajo mecánico y muy
+repetitivo: el tipo de refactorización en el que herramientas de programación
+asistida por IA como Claude Code pueden hacer la mayor parte, siempre que haya
+una forma automática de verificar el resultado (sección~\ref{sec:migracion}).
+
+\paragraph{La prueba de concepto no se pierde.} El formato de
+\code{schema.json} es el mismo en ambas opciones, así que el generador de
+Python, \code{\_component.py}, \code{\_builder.py} y los tests se mantienen.
+Además, los bloques YAML ya escritos sirven como \emph{referencia} para la
+migración: el \code{schema.json} que vuelque el binario para esos 10
+componentes debe coincidir con el que generan hoy los bloques, lo que da un
+test de regresión inmediato. La \optA{} queda como plan alternativo si el
+grupo decide no tocar el C++.
+
+%=====================================================================
+\section{¿Generaliza a todo UAMMD-structured?}
+%=====================================================================
+
+Hay unos 176 componentes registrados con \code{REGISTER\_*}. La gran mayoría
+leen su entrada con los mismos tres patrones (\code{getParameter},
+\code{.at()} sobre una tabla y \code{getDataMap()[i]["x"]}). Esto vale para
+las dos opciones: en la A son los patrones que reconoce el linter; en la B,
+las llamadas que hay que sustituir.
+
+\begin{table}[h]
+\centering
+\begin{tabularx}{\linewidth}{lrY}
+\toprule
+\textbf{Familia} & \textbf{N.\textsuperscript{o}} & \textbf{Encaje / lo que falta} \\
+\midrule
+Bond1--4                 & $\sim$50 & Directo (kind \code{bond}). \\
+NonBonded                & 27 & Tabla por \emph{pares de tipos} (\code{name\_i}, \code{name\_j}), leída en
+                                  \code{BasicParameters/Pair/*.cuh}: nuevo kind y bases en esas cabeceras. \\
+SimulationSteps          & 32 & Directo (base \code{SimulationStep}). \\
+Integrators              & 21 & Directo (bases \code{Integrator}, \code{IntegratorNVT}). \\
+Single, Set, AFM         & $\sim$30 & Kinds \code{single} (\code{id}) y \code{set} (\code{idSet\_i} como listas). \\
+Global                   & 10 & Directo. \\
+VerletConditionalListSet & 8  & Directo, pero son destino de referencias (\code{condition}). \\
+PatchyParticles          & 3  & \textbf{No encaja}: compuesto, con subsecciones y su propio forceField. \\
+\bottomrule
+\end{tabularx}
+\caption{Encaje por familias (recuentos aproximados a partir de los \code{REGISTER\_*}).}
+\end{table}
+
+\paragraph{Lo que no encaja en el modelo plano y requiere trabajo específico.}
+\begin{enumerate}[nosep]
+  \item \textbf{Referencias entre secciones}: \code{group}, \code{condition}
+        (lista de vecinos), el schedule de integradores. Hoy son strings. La
+        propuesta es tiparlas (\code{ref}) y que en Python se pase el objeto
+        (\code{condition=nl}). Es la parte de más valor: elimina los errores de
+        ``string que no existe''.
+  \item \textbf{PatchyParticles}: API Python escrita a mano, construida con
+        piezas generadas.
+  \item \textbf{Secciones del núcleo} (\code{system}, \code{structure},
+        \code{state}, \code{groups}): no son módulos registrados. En la
+        \optB{} pueden declarar su entrada igual que los módulos; en Python,
+        su API se escribe a mano (las columnas del \code{state} se generan de
+        \code{Data.json}).
+  \item \textbf{Lecturas condicionales} (p.\,ej.\ BBK toma
+        \code{frictionConstant} del parámetro \emph{o} de la ParticleData): en
+        la \optA{} el linter no las ve; en la \optB{} se declaran como
+        opcionales y se documenta la alternativa.
+\end{enumerate}
+
+%=====================================================================
+\section{Cosas a tener en cuenta}
+%=====================================================================
+
+\subsection{Decisiones que debe tomar el grupo}
+
+\begin{enumerate}
+  \item \textbf{A o B.} Es la decisión principal; las demás son comunes.
+  \item \textbf{Validación estricta o permisiva (solo B).} ¿Una clave
+        desconocida en el JSON es un error o un aviso? Recomendación: error,
+        con un modo de aviso temporal para no romper los JSON existentes
+        durante la transición.
+  \item \textbf{Nombres en Python.} ¿Mantener los de UAMMD uno a uno
+        (\code{HarmonicCommon\_K}, \code{WriteStep.WriteStep}, \code{Units.None\_})
+        o permitir alias más idiomáticos? Recomendación: uno a uno como nombre
+        canónico (correspondencia trivial con el JSON y la documentación) y, si
+        se quiere, alias declarados en el esquema.
+  \item \textbf{Integradores y \code{steps}.} Hoy se usa
+        \code{sim.addIntegrator(..., steps=N)} porque los pasos viven en la
+        tabla \code{schedule}, no en la entrada del integrador. Propuesta:
+        declarar \code{steps} en la base \code{Integrator} como campo de
+        pyUAMMD (no lo lee el C++) para que todo sea \code{sim.add(...)}.
+  \item \textbf{Código generado: ¿en el repo o en el build?} Recomendación:
+        commitear tanto \code{schema.json} como el código Python generado, y
+        que la CI compruebe que están al día. En la \optB{} esto además
+        permite instalar pyUAMMD sin compilar.
+  \item \textbf{Idioma y estilo} de descripciones y documentación (inglés,
+        como el código) y convención de unidades
+        (\code{energy/distance\^{}2}\ldots).
+  \item \textbf{Variante automática.} ¿Debe
+        \code{Bond2.Harmonic(K=1.0, r0=[...])} elegir sola la variante
+        \code{HarmonicCommon\_K} cuando \code{K} es escalar? Cómodo, pero menos
+        explícito. Recomendación: dejarlo para más adelante.
+\end{enumerate}
+
+\subsection{Compatibilidad y versionado}
+
+\begin{itemize}[nosep]
+  \item El formato del JSON no cambia: las simulaciones existentes y los
+        scripts que construyen diccionarios siguen siendo válidos. En la
+        \optB{}, los JSON con claves erróneas que hoy se aceptan en silencio
+        pasarán a dar error; eso es un cambio deseado, pero hay que avisarlo.
+  \item La API de diccionarios (\code{sim["global"] = \{...\}}) se mantiene;
+        ambas se pueden mezclar.
+  \item \code{schema.json} describe un binario concreto. Si pyUAMMD y el
+        binario se desalinean, se generarán entradas que el binario no
+        entiende. Propuesta: incluir la versión o el commit en
+        \code{schema.json}. En la \optB{} el binario puede compararlo al leer
+        el JSON, y pyUAMMD puede pedirle el esquema directamente al binario
+        instalado.
+  \item Hay instalaciones de pyUAMMD rotas en algunos entornos (queda el
+        \code{.dist-info} pero no el paquete). Conviene documentar
+        \code{pip install -e .} como forma de instalación para desarrollo.
+\end{itemize}
+
+\subsection{Migración asistida y verificación}
+\label{sec:migracion}
+
+En la \optB{} hay que reescribir la lectura de la entrada de todos los
+módulos. Es factible hacerlo con ayuda de herramientas como Claude Code, pero
+solo si cada cambio se puede verificar de forma automática. Para cada módulo:
+
+\begin{enumerate}[nosep]
+  \item Compila.
+  \item El esquema que vuelca el binario coincide con la documentación
+        existente: para los 10 de la prueba de concepto, con los bloques YAML;
+        para el resto, con los \code{.rst} (las discrepancias se revisan a
+        mano, porque pueden ser errores de la documentación).
+  \item Los ejemplos JSON de su página de documentación pasan la validación.
+  \item Los tests existentes (\code{OldTests}) y los ejemplos dan los mismos
+        resultados que antes del cambio.
+\end{enumerate}
+
+La revisión humana se hace por familias, un PR por familia, por alguien que
+conozca esos módulos. La IA reduce el trabajo mecánico, pero no sustituye esa
+revisión, sobre todo en módulos con lecturas condicionales o poco
+convencionales.
+
+\subsection{Mantenimiento y calidad}
+
+\begin{itemize}[nosep]
+  \item \textbf{Desincronización esquema/código}: en la \optA{} es el riesgo
+        principal y depende de que el linter esté en la CI. En la \optB{}
+        desaparece.
+  \item \textbf{Tests}: por cada ejemplo, un test de equivalencia de JSON
+        (rápido, sin GPU) y, si hay un runner con GPU, una ejecución corta que
+        compare la trayectoria.
+  \item \textbf{Dependencias}: la \optA{} necesita \code{pyyaml} para el
+        generador (solo en desarrollo). En ninguna de las dos opciones
+        pyUAMMD añade dependencias en tiempo de ejecución.
+\end{itemize}
+
+\subsection{LLMs y herramientas}
+
+\code{schema.json}, junto con las firmas y docstrings generadas, es el
+contexto exacto que necesita un LLM para escribir simulaciones correctas. Se
+podría exponer además como herramienta (p.\,ej.\ un servidor MCP que liste
+componentes y valide JSONs), pero eso es posterior y opcional.
+
+\subsection{Proyectos de referencia}
+
+Para ver cómo lo resuelven otros (conviene contrastar los detalles en su
+documentación):
+\begin{itemize}[nosep]
+  \item \textbf{MOOSE} (Idaho National Laboratory): cada objeto registrado
+        declara sus parámetros en \code{validParams()}; el ejecutable vuelca la
+        sintaxis completa a JSON, que usan la documentación y los editores. Es
+        el modelo de la \optB{}.
+  \item \textbf{CP2K}: las palabras clave del input se declaran en el código
+        y el manual de referencia del input se genera a partir de ellas.
+  \item \textbf{Kubernetes / kubebuilder}: marcadores en comentarios de Go
+        que \code{controller-gen} convierte en esquema OpenAPI. Es el modelo
+        de la \optA{}.
+  \item \textbf{ROS 2 \code{generate\_parameter\_library}}: parámetros
+        descritos en YAML a partir de los que se genera código C++ y Python.
+  \item \textbf{HOOMD-blue}: API Python con parámetros tipados y validados;
+        buena referencia para el diseño de la API de usuario.
+\end{itemize}
+
+Términos útiles para buscar: \emph{single source of truth},
+\emph{schema-driven code generation}, \emph{self-describing components},
+\emph{parameter introspection}, \emph{typed configuration}.
+
+%=====================================================================
+\section{Plan de trabajo}
+%=====================================================================
+
+Estimaciones orientativas para una persona. Dependen sobre todo de cuántas
+discrepancias aparezcan al migrar y de cuánto acelere la asistencia por IA la
+parte mecánica.
+
+\begin{table}[h]
+\centering
+\begin{tabularx}{\linewidth}{lYr}
+\toprule
+\textbf{Fase} & \textbf{Contenido (\optB)} & \textbf{Esfuerzo} \\
+\midrule
+0 & Decidir A o B y el resto de decisiones de la sección anterior. & 1 reunión \\
+1 & Núcleo C++: \code{InputSpec}, registro en las macros \code{REGISTER\_*},
+    validación en las factorías, comprobación en \code{getParameter}/\code{getData}
+    y volcado \code{-{}-schema}. & 1--2 semanas \\
+2 & Portar los 10 componentes de la prueba de concepto; el esquema volcado
+    debe coincidir con el de los bloques YAML. & 2--3 días \\
+3 & Migración asistida por familias (un PR por familia, con la verificación
+    de la sección~\ref{sec:migracion}): SimulationSteps, Integrators, Global,
+    Bonds, Single/Set/AFM, NonBonded. & 2--4 semanas \\
+4 & Kinds y referencias que faltan (\code{single}, \code{set},
+    \code{typePairs}, \code{ref}), secciones del núcleo y PatchyParticles;
+    \code{steps} en los integradores. & 1--2 semanas \\
+5 & Documentación \code{.rst} generada desde el esquema; borrar
+    \code{Components.json} y los bloques YAML. & 1 semana \\
+6 & CI: el esquema y el código generado están al día; tests por ejemplo;
+    versión del esquema. & 2--3 días \\
+\bottomrule
+\end{tabularx}
+\caption{Fases propuestas para la \optB.}
+\end{table}
+
+\paragraph{Si se elige la \optA}, las fases 1 y 2 desaparecen (ya está hecho),
+la 3 consiste en escribir bloques YAML (generados en buena parte desde los
+\code{.rst}) en lugar de reescribir la lectura, y la CI tiene que ejecutar
+\code{lint -{}-strict}. La validación en el binario quedaría como trabajo
+opcional posterior.
+
+En ambos casos la migración por familias es paralelizable: cada miembro del
+grupo puede revisar las familias que conoce mejor, que es además la forma de
+detectar errores existentes en la documentación.
+
+%=====================================================================
+\section{Riesgos}
+%=====================================================================
+
+\begin{itemize}[nosep]
+  \item \textbf{Regresiones al reescribir la lectura (B).} Mitigación: la
+        verificación por módulo de la sección~\ref{sec:migracion} y migrar
+        por familias, no todo a la vez.
+  \item \textbf{JSON existentes que dejan de validar (B).} Mitigación: modo
+        de aviso durante la transición y mensajes de error que digan qué
+        clave se esperaba.
+  \item \textbf{Adopción parcial.} Si solo una parte de los módulos está
+        migrada, la API tipada queda a medias. Mitigación: planificar la
+        migración completa por familias y hacer obligatoria cada familia en
+        cuanto termine.
+  \item \textbf{Desincronización silenciosa (A).} Mitigación: linter
+        obligatorio en la CI y marcar explícitamente las excepciones.
+  \item \textbf{Cambios en el diseño de la API} una vez haya usuarios.
+        Mitigación: cerrar las decisiones de la fase 0 antes de migrar en masa.
+  \item \textbf{Casos que no encajan} (PatchyParticles, lecturas
+        condicionales): se aceptan como API escrita a mano y no se fuerza el
+        esquema.
+\end{itemize}
+
+\appendix
+%=====================================================================
+\section{Guía rápida: documentar un módulo nuevo}
+\label{app:guia}
+%=====================================================================
+
+\subsection*{Con la \optB}
+
+\begin{enumerate}
+  \item Añadir \code{declareInput} a la struct del potencial (o a la clase
+        del integrador o del step). Lo que aportan las bases (ids, grupo,
+        sección) lo añade la clase base:
+\begin{lstlisting}[language=C++]
+static void declareInput(InputSpec& in){
+    in.description("Qué hace, en una o dos frases.");
+    in.latex(R"(U = ...)");
+    in.parameter<real>("eps").units("energy").doc("...");        // común
+    in.parameter<real>("cutOff").defaultValue(2.5).doc("...");   // opcional
+    in.data<real>("r0").units("distance").doc("...");            // por entrada
+}
+\end{lstlisting}
+  \item Leer los valores con \code{getParameter}/\code{getData} como hasta
+        ahora; si se lee una clave no declarada, el binario da error.
+  \item Compilar, volcar el esquema y regenerar pyUAMMD.
+  \item Añadir un test que construya el componente desde Python y compare su
+        \code{to\_dict()} con el JSON esperado.
+\end{enumerate}
+
+\subsection*{Con la \optA}
+
+\begin{enumerate}
+  \item Justo encima del \code{REGISTER\_*}, añadir:
+\begin{lstlisting}[language=yaml]
+/*@uammd-schema
+type: [Bond2, MiPotencial]
+inherits: Bond2
+description: Qué hace, en una o dos frases.
+latex: 'U = ...'
+parameters:            # comunes a todas las entradas (getParameter)
+  eps: {type: real, units: energy, doc: ...}
+  cutOff: {type: real, default: 2.5, doc: ...}
+data:                  # por entrada (.at("..."))
+  r0: {type: real, units: distance, doc: ...}
+@*/
+\end{lstlisting}
+  \item Ejecutar \code{python devtools/schema/uammd\_schema.py lint} y
+        corregir lo que señale.
+  \item Ejecutar \code{python devtools/schema/uammd\_schema.py generate} y
+        commitear los ficheros generados.
+  \item Añadir el mismo test que en la \optB.
+\end{enumerate}
+
+\end{document}

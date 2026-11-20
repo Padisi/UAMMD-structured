@@ -1,0 +1,476 @@
+{
+  "generatedBy": "devtools/schema/uammd_schema.py",
+  "state": {
+    "id": "int",
+    "position": "real3",
+    "velocity": "real3",
+    "direction": "real4",
+    "innerRadius": "real",
+    "magnetization": "real4",
+    "anisotropy": "real",
+    "mass": "real",
+    "polarizability": "real",
+    "radius": "real",
+    "charge": "real"
+  },
+  "bases": {
+    "Bond2": {
+      "name": "Bond2",
+      "inherits": "Interactor",
+      "kind": "bond",
+      "particles": [
+        "id_i",
+        "id_j"
+      ]
+    },
+    "Ensemble": {
+      "name": "Ensemble",
+      "section": "global.ensemble",
+      "kind": "singleRow"
+    },
+    "Grouped": {
+      "name": "Grouped",
+      "parameters": {
+        "group": {
+          "type": "string",
+          "optional": true,
+          "ref": "group",
+          "doc": "Particle group the component acts on (defaults to all particles)"
+        }
+      }
+    },
+    "Integrator": {
+      "name": "Integrator",
+      "inherits": "Grouped",
+      "section": "integrator",
+      "parameters": {
+        "timeStep": {
+          "type": "real",
+          "optional": true,
+          "units": "time",
+          "doc": "Integration time step (if omitted, the current global time step is used)"
+        }
+      }
+    },
+    "IntegratorNVT": {
+      "name": "IntegratorNVT",
+      "inherits": "Integrator",
+      "parameters": {
+        "temperature": {
+          "type": "real",
+          "optional": true,
+          "units": "temperature",
+          "doc": "Temperature (if omitted, the ensemble temperature is used)"
+        }
+      }
+    },
+    "Interactor": {
+      "name": "Interactor",
+      "inherits": "Grouped",
+      "section": "forceField"
+    },
+    "SimulationStep": {
+      "name": "SimulationStep",
+      "inherits": "Grouped",
+      "section": "simulationStep",
+      "parameters": {
+        "intervalStep": {
+          "type": "ullint",
+          "doc": "Run the step every intervalStep integration steps"
+        },
+        "startStep": {
+          "type": "ullint",
+          "default": 0,
+          "doc": "First step at which the step is run"
+        },
+        "endStep": {
+          "type": "ullint",
+          "optional": true,
+          "doc": "Last step at which the step is run (default never stops)"
+        }
+      }
+    },
+    "Types": {
+      "name": "Types",
+      "section": "global.types",
+      "kind": "rows",
+      "key": "name"
+    },
+    "Units": {
+      "name": "Units",
+      "section": "global.units"
+    }
+  },
+  "components": [
+    {
+      "type": [
+        "Bond2",
+        "Harmonic"
+      ],
+      "section": "forceField",
+      "kind": "bond",
+      "particles": [
+        "id_i",
+        "id_j"
+      ],
+      "key": null,
+      "parameters": {
+        "group": {
+          "type": "string",
+          "optional": true,
+          "ref": "group",
+          "doc": "Particle group the component acts on (defaults to all particles)"
+        }
+      },
+      "data": {
+        "K": {
+          "type": "real",
+          "units": "energy/distance^2",
+          "doc": "Spring constant"
+        },
+        "r0": {
+          "type": "real",
+          "units": "distance",
+          "doc": "Equilibrium distance"
+        }
+      },
+      "requires": [],
+      "description": "Harmonic spring between two particles. Spring constant and equilibrium distance are given per bond.",
+      "latex": "U = \\frac{1}{2}K(r-r_0)^2",
+      "registered": true,
+      "source": "structured/src/Interactor/Bonds/Bond2/Harmonic.cu:352"
+    },
+    {
+      "type": [
+        "Bond2",
+        "HarmonicCommon_K"
+      ],
+      "section": "forceField",
+      "kind": "bond",
+      "particles": [
+        "id_i",
+        "id_j"
+      ],
+      "key": null,
+      "parameters": {
+        "group": {
+          "type": "string",
+          "optional": true,
+          "ref": "group",
+          "doc": "Particle group the component acts on (defaults to all particles)"
+        },
+        "K": {
+          "type": "real",
+          "units": "energy/distance^2",
+          "doc": "Spring constant common to all bonds"
+        }
+      },
+      "data": {
+        "r0": {
+          "type": "real",
+          "units": "distance",
+          "doc": "Equilibrium distance"
+        }
+      },
+      "requires": [],
+      "description": "Harmonic spring between two particles with a spring constant common to all bonds. The equilibrium distance is given per bond.",
+      "latex": "U = \\frac{1}{2}K(r-r_0)^2",
+      "registered": true,
+      "source": "structured/src/Interactor/Bonds/Bond2/Harmonic.cu:368"
+    },
+    {
+      "type": [
+        "Bond2",
+        "HarmonicCommon_K_r0"
+      ],
+      "section": "forceField",
+      "kind": "bond",
+      "particles": [
+        "id_i",
+        "id_j"
+      ],
+      "key": null,
+      "parameters": {
+        "group": {
+          "type": "string",
+          "optional": true,
+          "ref": "group",
+          "doc": "Particle group the component acts on (defaults to all particles)"
+        },
+        "K": {
+          "type": "real",
+          "units": "energy/distance^2",
+          "doc": "Spring constant common to all bonds"
+        },
+        "r0": {
+          "type": "real",
+          "units": "distance",
+          "doc": "Equilibrium distance common to all bonds"
+        }
+      },
+      "data": {},
+      "requires": [],
+      "description": "Harmonic spring between two particles with spring constant and equilibrium distance common to all bonds.",
+      "latex": "U = \\frac{1}{2}K(r-r_0)^2",
+      "registered": true,
+      "source": "structured/src/Interactor/Bonds/Bond2/Harmonic.cu:385"
+    },
+    {
+      "type": [
+        "Ensemble",
+        "NVT"
+      ],
+      "section": "global.ensemble",
+      "kind": "singleRow",
+      "particles": [],
+      "key": null,
+      "parameters": {},
+      "data": {
+        "box": {
+          "type": "real3",
+          "units": "distance",
+          "doc": "Simulation box size (Lx, Ly, Lz)"
+        },
+        "temperature": {
+          "type": "real",
+          "units": "temperature",
+          "doc": "Temperature"
+        }
+      },
+      "requires": [],
+      "description": "Canonical ensemble with fixed box and temperature.",
+      "latex": null,
+      "registered": true,
+      "source": "structured/src/GlobalData/Ensemble/Ensemble/NVT.cu:52"
+    },
+    {
+      "type": [
+        "Types",
+        "Basic"
+      ],
+      "section": "global.types",
+      "kind": "rows",
+      "particles": [],
+      "key": "name",
+      "parameters": {},
+      "data": {
+        "name": {
+          "type": "string",
+          "doc": "Type name, referenced from the structure"
+        },
+        "mass": {
+          "type": "real",
+          "units": "mass",
+          "doc": "Mass of particles of this type"
+        },
+        "radius": {
+          "type": "real",
+          "units": "distance",
+          "doc": "Radius of particles of this type"
+        },
+        "charge": {
+          "type": "real",
+          "units": "charge",
+          "doc": "Charge of particles of this type"
+        }
+      },
+      "requires": [],
+      "description": "Particle types defined by name, mass, radius and charge.",
+      "latex": null,
+      "registered": true,
+      "source": "structured/src/GlobalData/Types/Types/Basic.cu:71"
+    },
+    {
+      "type": [
+        "Units",
+        "None"
+      ],
+      "section": "global.units",
+      "kind": "parameters",
+      "particles": [],
+      "key": null,
+      "parameters": {},
+      "data": {},
+      "requires": [],
+      "description": "Dimensionless units (Boltzmann constant and electric conversion factor equal to 1).",
+      "latex": null,
+      "registered": true,
+      "source": "structured/src/GlobalData/Units/Units/None.cu:20"
+    },
+    {
+      "type": [
+        "Verlet",
+        "VelocityVerlet"
+      ],
+      "section": "integrator",
+      "kind": "parameters",
+      "particles": [],
+      "key": null,
+      "parameters": {
+        "group": {
+          "type": "string",
+          "optional": true,
+          "ref": "group",
+          "doc": "Particle group the component acts on (defaults to all particles)"
+        },
+        "timeStep": {
+          "type": "real",
+          "units": "time",
+          "doc": "Integration time step"
+        },
+        "temperature": {
+          "type": "real",
+          "optional": true,
+          "units": "temperature",
+          "doc": "Temperature (if omitted, the ensemble temperature is used)"
+        }
+      },
+      "data": {},
+      "requires": [],
+      "description": "Velocity Verlet integrator (NVE). The temperature is only used to draw initial velocities when they are not given in the state.",
+      "latex": null,
+      "registered": true,
+      "source": "structured/src/Integrator/NVE/Verlet/VelocityVerlet.cu:71"
+    },
+    {
+      "type": [
+        "UtilsStep",
+        "InfoStep"
+      ],
+      "section": "simulationStep",
+      "kind": "parameters",
+      "particles": [],
+      "key": null,
+      "parameters": {
+        "group": {
+          "type": "string",
+          "optional": true,
+          "ref": "group",
+          "doc": "Particle group the component acts on (defaults to all particles)"
+        },
+        "intervalStep": {
+          "type": "ullint",
+          "doc": "Run the step every intervalStep integration steps"
+        },
+        "startStep": {
+          "type": "ullint",
+          "default": 0,
+          "doc": "First step at which the step is run"
+        },
+        "endStep": {
+          "type": "ullint",
+          "optional": true,
+          "doc": "Last step at which the step is run (default never stops)"
+        }
+      },
+      "data": {},
+      "requires": [],
+      "description": "Prints the current step, the estimated remaining time and the mean FPS.",
+      "latex": null,
+      "registered": true,
+      "source": "structured/src/SimulationStep/SimulationUtils/UtilsStep/InfoStep.cu:89"
+    },
+    {
+      "type": [
+        "WriteStep",
+        "WriteStep"
+      ],
+      "section": "simulationStep",
+      "kind": "parameters",
+      "particles": [],
+      "key": null,
+      "parameters": {
+        "group": {
+          "type": "string",
+          "optional": true,
+          "ref": "group",
+          "doc": "Particle group the component acts on (defaults to all particles)"
+        },
+        "intervalStep": {
+          "type": "ullint",
+          "doc": "Run the step every intervalStep integration steps"
+        },
+        "startStep": {
+          "type": "ullint",
+          "default": 0,
+          "doc": "First step at which the step is run"
+        },
+        "endStep": {
+          "type": "ullint",
+          "optional": true,
+          "doc": "Last step at which the step is run (default never stops)"
+        },
+        "outputFilePath": {
+          "type": "string",
+          "doc": "Output file path. The format extension is appended automatically"
+        },
+        "outputFormat": {
+          "type": "string",
+          "doc": "Output file format",
+          "choices": [
+            "coord",
+            "sp",
+            "spo",
+            "spf",
+            "xyz",
+            "pdb",
+            "itpv",
+            "itpd",
+            "dcd",
+            "lammpstrj",
+            "vel",
+            "magnet",
+            "xyzm",
+            "spm",
+            "svv",
+            "svvm",
+            "svvma"
+          ]
+        },
+        "pbc": {
+          "type": "bool",
+          "default": true,
+          "doc": "Wrap positions into the box"
+        },
+        "append": {
+          "type": "bool",
+          "default": false,
+          "doc": "Append to the output file instead of overwriting it"
+        }
+      },
+      "data": {},
+      "requires": [],
+      "description": "Writes the particle positions (and other properties, depending on the format) to a file.",
+      "latex": null,
+      "registered": true,
+      "source": "structured/src/SimulationStep/SimulationOutput/WriteStep/WriteSimulationState.cu:335"
+    },
+    {
+      "type": [
+        "Simulation",
+        "Information"
+      ],
+      "section": "system",
+      "kind": "parameters",
+      "particles": [],
+      "key": null,
+      "parameters": {
+        "name": {
+          "type": "string",
+          "doc": "Simulation name"
+        },
+        "seed": {
+          "type": "ullint",
+          "optional": true,
+          "doc": "Random seed (if omitted, it is taken from the clock)"
+        }
+      },
+      "data": {},
+      "requires": [],
+      "description": "General information about the simulation.",
+      "latex": null,
+      "registered": false,
+      "source": "structured/src/System/ExtendedSystem.cu:27"
+    }
+  ]
+}

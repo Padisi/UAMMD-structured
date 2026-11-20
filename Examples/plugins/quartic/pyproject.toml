@@ -1,0 +1,26 @@
+# Packages the already built plugin (run the CMake build first, see CMakeLists.txt):
+#   pip install .
+# The entry point lets pyUAMMD and the launcher find the plugin by name.
+# Next step: scikit-build-core, so that `pip install .` also runs CMake.
+
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "uammd-quartic"
+version = "0.1.0"
+description = "Example UAMMD-structured plugin: quartic Bond2"
+dependencies = ["pyUAMMD"]
+
+[project.entry-points."pyuammd.plugins"]
+quartic = "uammd_quartic:plugin"
+
+[tool.setuptools]
+package-dir = {"" = "python"}
+
+[tool.setuptools.packages.find]
+where = ["python"]
+
+[tool.setuptools.package-data]
+uammd_quartic = ["*.so", "schema.json"]

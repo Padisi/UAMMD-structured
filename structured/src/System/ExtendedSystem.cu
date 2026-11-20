@@ -24,6 +24,16 @@ namespace structured{
 
     }
 
+    /*@uammd-schema
+    type: [Simulation, Information]
+    registered: false
+    section: system
+    description: General information about the simulation.
+    parameters:
+      name: {type: string, doc: Simulation name}
+      seed: {type: ullint, optional: true, doc: 'Random seed (if omitted, it is taken from the clock)'}
+    @*/
+
     void ExtendedSystem::loadSimulationBackup(std::string entryName){
 
         backupPath = path;

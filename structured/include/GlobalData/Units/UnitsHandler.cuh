@@ -10,6 +10,11 @@ namespace uammd{
 namespace structured{
 namespace Units{
 
+/*@uammd-base
+name: Units
+section: global.units
+@*/
+
 class UnitsHandler{
 
     protected:

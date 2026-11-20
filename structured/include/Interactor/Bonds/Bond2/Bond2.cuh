@@ -294,6 +294,13 @@ class Bond2Base_ {
 
         //Number of particles in the bond type
 
+        /*@uammd-base
+        name: Bond2
+        inherits: Interactor
+        kind: bond
+        particles: [id_i, id_j]
+        @*/
+
         static constexpr int nPart = 2;
 
         std::vector<std::string> getParticleBondLabels(){

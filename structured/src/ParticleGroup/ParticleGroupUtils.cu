@@ -271,6 +271,12 @@ namespace GroupUtils{
         return groups;
     }
 
+    /*@uammd-base
+    name: Grouped
+    parameters:
+      group: {type: string, optional: true, ref: group, doc: Particle group the component acts on (defaults to all particles)}
+    @*/
+
     std::shared_ptr<ParticleGroup> getParticleGroupFromGroupsList(std::map<std::string,std::shared_ptr<ParticleGroup>>& groups,
                                                                   DataEntry& data,
                                                                   std::string defaultGroup){

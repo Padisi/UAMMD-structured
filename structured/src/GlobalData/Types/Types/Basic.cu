@@ -68,6 +68,16 @@ namespace Types{
 
 }}}
 
+/*@uammd-schema
+type: [Types, Basic]
+inherits: Types
+description: Particle types defined by name, mass, radius and charge.
+data:
+  name:   {type: string, doc: 'Type name, referenced from the structure'}
+  mass:   {type: real, units: mass, doc: Mass of particles of this type}
+  radius: {type: real, units: distance, doc: Radius of particles of this type}
+  charge: {type: real, units: charge, doc: Charge of particles of this type}
+@*/
 REGISTER_TYPES(
     Types,Basic,
     uammd::structured::Types::Basic

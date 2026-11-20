@@ -36,6 +36,7 @@ clog.setFormatter(CustomFormatter())
 logger.addHandler(clog)
 
 from .simulation import simulation
+from . import System, Global, Integrators, Interactors, SimulationSteps, plugins
 from .utils.merging.merging import mergeSimulationsSet
 
 

@@ -12,6 +12,12 @@ namespace uammd{
 namespace structured{
 namespace Ensemble{
 
+/*@uammd-base
+name: Ensemble
+section: global.ensemble
+kind: singleRow
+@*/
+
 class EnsembleHandler{
 
     protected:

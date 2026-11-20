@@ -10,6 +10,13 @@ namespace uammd{
 namespace structured{
 namespace Types{
 
+    /*@uammd-base
+    name: Types
+    section: global.types
+    kind: rows
+    key: name
+    @*/
+
     class TypesHandler{
 
         protected:

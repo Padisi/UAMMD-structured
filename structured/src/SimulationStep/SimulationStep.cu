@@ -55,6 +55,16 @@ namespace SimulationStep{
     }
 
     //Construct from DataEntry
+    /*@uammd-base
+    name: SimulationStep
+    inherits: Grouped
+    section: simulationStep
+    parameters:
+      intervalStep: {type: ullint, doc: Run the step every intervalStep integration steps}
+      startStep:    {type: ullint, default: 0, doc: First step at which the step is run}
+      endStep:      {type: ullint, optional: true, doc: Last step at which the step is run (default never stops)}
+    @*/
+
     SimulationStepBase::SimulationStepBase(std::shared_ptr<ParticleGroup>              pg,
                                           std::shared_ptr<IntegratorManager>  integrator,
                                           std::shared_ptr<ForceField>                 ff,

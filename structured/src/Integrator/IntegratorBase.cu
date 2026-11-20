@@ -4,6 +4,14 @@ namespace uammd{
 namespace structured{
 namespace Integrator{
 
+    /*@uammd-base
+    name: Integrator
+    inherits: Grouped
+    section: integrator
+    parameters:
+      timeStep: {type: real, optional: true, units: time, doc: 'Integration time step (if omitted, the current global time step is used)'}
+    @*/
+
     IntegratorBase::IntegratorBase(std::shared_ptr<GlobalData>    gd,
                                    std::shared_ptr<ParticleGroup> pg,
                                    DataEntry& data,
@@ -77,6 +85,13 @@ namespace Integrator{
         CudaSafeCall(cudaDeviceSynchronize());
         CudaCheckError();
     }
+
+    /*@uammd-base
+    name: IntegratorNVT
+    inherits: Integrator
+    parameters:
+      temperature: {type: real, optional: true, units: temperature, doc: 'Temperature (if omitted, the ensemble temperature is used)'}
+    @*/
 
     IntegratorBaseNVT::IntegratorBaseNVT(std::shared_ptr<GlobalData>           gd,
                                          std::shared_ptr<ParticleGroup>        pg,

@@ -17,6 +17,11 @@ namespace Units{
 
 }}}
 
+/*@uammd-schema
+type: [Units, None]
+inherits: Units
+description: Dimensionless units (Boltzmann constant and electric conversion factor equal to 1).
+@*/
 REGISTER_UNITS(
     Units,None,
     uammd::structured::Units::None

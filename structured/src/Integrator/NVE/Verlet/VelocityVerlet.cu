@@ -68,6 +68,15 @@ namespace Verlet{
 
 }}}}}
 
+/*@uammd-schema
+type: [Verlet, VelocityVerlet]
+inherits: IntegratorNVT
+description: >-
+  Velocity Verlet integrator (NVE). The temperature is only used to draw
+  initial velocities when they are not given in the state.
+parameters:
+  timeStep: {type: real, units: time, doc: Integration time step}
+@*/
 REGISTER_INTEGRATOR(
     Verlet,VelocityVerlet,
     uammd::structured::Integrator::NVE::Verlet::VelocityVerlet

@@ -332,6 +332,20 @@ class WritePatchyParticlesStep: public WriteStep{
 
 }}}}
 
+/*@uammd-schema
+type: [WriteStep, WriteStep]
+inherits: SimulationStep
+description: Writes the particle positions (and other properties, depending on the format) to a file.
+parameters:
+  outputFilePath: {type: string, doc: Output file path. The format extension is appended automatically}
+  outputFormat:
+    type: string
+    doc: Output file format
+    choices: [coord, sp, spo, spf, xyz, pdb, itpv, itpd, dcd, lammpstrj, vel,
+              magnet, xyzm, spm, svv, svvm, svvma]
+  pbc:    {type: bool, default: true, doc: Wrap positions into the box}
+  append: {type: bool, default: false, doc: Append to the output file instead of overwriting it}
+@*/
 REGISTER_SIMULATION_STEP(
         WriteStep,WriteStep,
         uammd::structured::SimulationStep::SimulationOutput::WriteStep
