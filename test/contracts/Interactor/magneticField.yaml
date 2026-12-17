@@ -1,0 +1,21 @@
+# Contracts for the `magneticField` Computable at this level of the Interactor hierarchy.
+# Contracts are inherited by every subdirectory (Interactor -> Bonds -> Bond2 ...).
+#
+# Fields:
+#   id:          unique, stable identifier (e.g. magneticField.C1)
+#   description: what the contract states, in words
+#   function:    the contract as a mathematical predicate (true/false) over the
+#                arrays the binary outputs (positions, forces, energies...).
+#                No code logic: a theorem-like statement, exact (tolerances
+#                belong to the test, not to the contract). Meant to be reusable
+#                for formal verification later on.
+#   applies_to:  list of Interactor specifications that must satisfy it
+#                (All, Exact, ClosedNonExact, NonClosed, ...)
+#
+# Example:
+#   - id: hessian.C2
+#     description: "For an exact force the Hessian is symmetric and equals the second derivative of the energy"
+#     function: "∀ q, H(q) = H(q)ᵀ ∧ H(q) = ∂²U/∂q²(q)"
+#     applies_to: [Exact]
+
+contracts: []
