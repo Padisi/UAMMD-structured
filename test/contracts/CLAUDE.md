@@ -97,6 +97,8 @@ Use only these in `function`. Add new ones here, in the same commit, before usin
 | `Frozen` | properties constant during a step (changed only between steps) |
 | `Dynamic` | dynamic variables evolved by an Integrator within the step |
 | `Disc(F)` | declared discontinuities of `F` (cutoffs) |
+| `bonds(I)`, `b` | multiset of particle tuples of a Bond Interactor / one bond (tuple) in it |
+| `ℬ`, `I(ℬ)` | a bond list (multiset of tuples) / the same Interactor built with bond list `ℬ` |
 
 Predicates on declarations and specifications: `reads(I)`, `reads(I, c)` (properties
 read by `I` to compute `c`), `writes(I, c)`, `evolves(J)`, `supports(J)`,
@@ -106,7 +108,7 @@ read by `I` to compute `c`), `writes(I, c)`, `evolves(J)`, `supports(J)`,
 `frame(m)`, `selfInteraction(I)`, `evaluationPoint(J, x)`, `controlParameter(I)`,
 `hasJoint(I, A)`, `id(i)`.
 
-Operators: `∀ ∃ ∧ ∨ ¬ ⇒ ⇔ = ≠ ∈ ∉ ⊆ ∩ ∪ ∅`, `∂ ∂² ∇ ∫ lim`, `ᵀ` (transpose),
+Operators: `∀ ∃ ∧ ∨ ¬ ⇒ ⇔ = ≠ ∈ ∉ ⊆ ∩ ∪ ∅`, `⊎` (multiset union), `∂ ∂² ∇ ∫ lim`, `ᵀ` (transpose),
 `tr` (trace), `×` (cross product), `⊗` (outer product), `·` (dot product), `Σ_i` (sum),
 `∘` (composition, e.g. `F ∘ π`), `dim(x)` (physical units of `x`, e.g.
 `dim(F) = energy/length`).

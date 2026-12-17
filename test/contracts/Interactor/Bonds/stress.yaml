@@ -1,0 +1,22 @@
+# Contracts for the `stress` Computable, valid for every Bond
+# (inherited by Bond1, Bond2, Bond3, Bond4), added to those of ../stress.yaml.
+#
+# A Bond is U = Σ_{b ∈ bonds(I)} U_b(q_b): a fixed multiset of particle tuples b,
+# each term depending only on the positions of its own tuple.
+# The per-particle partition of each bond's tensor is still open (meeting of
+# 2026-12-21); these contracts hold for any partition that assigns a bond's
+# tensor only to its own particles.
+# Ids continue the root numbering (S10, S11...) so they stay unique in the tree.
+# Schema, symbols and working rules: ../../CLAUDE.md
+
+contracts:
+- id: stress.S10
+  description: 'Additivity over bonds: the per-particle stress is linear in the bond list, which is a multiset (a repeated bond counts twice).'
+  function: ∀ ℬ₁, ℬ₂, 𝒲[I(ℬ₁ ⊎ ℬ₂)] = 𝒲[I(ℬ₁)] + 𝒲[I(ℬ₂)]
+  applies_to:
+  - All
+- id: stress.S11
+  description: 'Locality: a particle in no bond gets zero stress; a bond''s tensor is shared only among its own particles.'
+  function: ∀ i, ¬(∃ b ∈ bonds(I), i ∈ b) ⇒ 𝒲_i = 0
+  applies_to:
+  - All

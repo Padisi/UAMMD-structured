@@ -1,0 +1,19 @@
+# Contracts for the `lambdaDerivative` Computable, valid for every Bond
+# (inherited by Bond1, Bond2, Bond3, Bond4), added to those of ../lambdaDerivative.yaml.
+#
+# A Bond is U = Σ_{b ∈ bonds(I)} U_b(q_b): a fixed multiset of particle tuples b,
+# each term depending only on the positions of its own tuple.
+# Ids continue the root numbering (L10, L11...) so they stay unique in the tree.
+# Schema, symbols and working rules: ../../CLAUDE.md
+
+contracts:
+- id: lambdaDerivative.L10
+  description: 'Additivity over bonds: the per-particle dU/dlambda is linear in the bond list, which is a multiset (a repeated bond counts twice).'
+  function: ∀ ℬ₁, ℬ₂, U_λ[I(ℬ₁ ⊎ ℬ₂)] = U_λ[I(ℬ₁)] + U_λ[I(ℬ₂)]
+  applies_to:
+  - Exact
+- id: lambdaDerivative.L11
+  description: 'Locality: a particle in no bond gets zero dU/dlambda; a bond''s contribution is shared only among its own particles.'
+  function: ∀ i, ¬(∃ b ∈ bonds(I), i ∈ b) ⇒ U_λ,i = 0
+  applies_to:
+  - Exact

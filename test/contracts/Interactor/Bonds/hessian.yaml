@@ -1,0 +1,19 @@
+# Contracts for the `hessian` Computable, valid for every Bond
+# (inherited by Bond1, Bond2, Bond3, Bond4), added to those of ../hessian.yaml.
+#
+# A Bond is U = Σ_{b ∈ bonds(I)} U_b(q_b): a fixed multiset of particle tuples b,
+# each term depending only on the positions of its own tuple.
+# Ids continue the root numbering (H10, H11...) so they stay unique in the tree.
+# Schema, symbols and working rules: ../../CLAUDE.md
+
+contracts:
+- id: hessian.H10
+  description: 'Sparsity: a block vanishes unless some bond contains both particles. With i = j it also covers particles in no bond, whose whole column is zero. Bond1 only has diagonal blocks.'
+  function: ∀ i, j, ¬(∃ b ∈ bonds(I), i ∈ b ∧ j ∈ b) ⇒ H_ij = 0
+  applies_to:
+  - All
+- id: hessian.H11
+  description: 'Additivity over bonds: the Hessian is linear in the bond list, which is a multiset (a repeated bond counts twice).'
+  function: ∀ ℬ₁, ℬ₂, H[I(ℬ₁ ⊎ ℬ₂)] = H[I(ℬ₁)] + H[I(ℬ₂)]
+  applies_to:
+  - All
