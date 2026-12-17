@@ -76,6 +76,7 @@ Use only these in `function`. Add new ones here, in the same commit, before usin
 | `S` | the rest of the particle state (any property the Computable must not modify) |
 | `X⁺` | value of `X` after the call (e.g. `S⁺ = S`: the call modifies nothing) |
 | `X⁽¹⁾`, `X⁽²⁾` | two evaluations with identical inputs (determinism) |
+| `σ`, `X\|_σ` | order in which the particles are stored in memory (a permutation of indices; it changes no id) / output `X` computed with the particles stored in order `σ`, read by id |
 | `φ_i` | angular coordinates of particle `i` (infinitesimal rotation in the lab frame) |
 | `U_i` | per-particle share of `U` (`Σ_i U_i = U`) |
 | `U_ref` | the declared zero of `U` |

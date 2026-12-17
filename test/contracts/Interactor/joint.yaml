@@ -47,3 +47,8 @@ contracts:
   function: trajectory(J, with measure) = trajectory(J, without measure)
   applies_to:
   - All
+- id: joint.K9
+  description: 'Memory order: every output of a joint request, read by id, does not depend on the order in which the particles are stored in memory (e.g. after a SortStep). Comparisons are made between ids, never between an index and an id (pairwiseForce.P7).'
+  function: ∀ σ, sum[A]|_σ = sum[A]
+  applies_to:
+  - All

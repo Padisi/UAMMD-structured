@@ -52,3 +52,8 @@ contracts:
   function: k ≥ 0 ∧ s' ∈ States
   applies_to:
   - All
+- id: transitionProbability.T10
+  description: 'Memory order: every rate k(s → s'' | q), read by the id of the particle, does not depend on the order in which the particles are stored in memory (e.g. after a SortStep). Comparisons are made between ids, never between an index and an id (pairwiseForce.P7).'
+  function: ∀ σ, k|_σ = k
+  applies_to:
+  - All

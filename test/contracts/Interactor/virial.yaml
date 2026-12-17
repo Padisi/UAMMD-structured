@@ -52,3 +52,8 @@ contracts:
   function: W ≠ ⊥ ∧ 𝒲 ≠ ⊥ ⇒ W = tr 𝒲
   applies_to:
   - All
+- id: virial.V10
+  description: 'Memory order: the total and every per-particle virial W_i, read by id, does not depend on the order in which the particles are stored in memory (e.g. after a SortStep). Comparisons are made between ids, never between an index and an id (pairwiseForce.P7).'
+  function: ∀ σ, W|_σ = W
+  applies_to:
+  - All
