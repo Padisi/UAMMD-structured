@@ -1,0 +1,27 @@
+# Contracts for the `hessian` Computable, valid for every Bond3,
+# added to those of ../hessian.yaml and ../../hessian.yaml.
+#
+# A Bond3 is U = Σ_{b ∈ bonds(I)} U_b: each bond b = (i, j, k) depends only on
+# the positions of its three particles. For Angular bonds U_b = U_b(θ_b), with
+# θ_b the angle at the vertex j between q_i - q_j and q_k - q_j (minimum image).
+# All current Bond3 potentials (HarmonicAngular, KratkyPorod,
+# BestChenHummerAngular) are Angular and implement hessian.
+# Ids continue the Bonds numbering (H18, H19...) so they stay unique in the tree.
+# Schema, symbols and working rules: ../../../CLAUDE.md
+
+contracts:
+- id: hessian.H18
+  description: 'Angular bonds: chain rule through the angle, a term in U_b'''' with the outer product of the angle gradients and a term in U_b'' with the second derivative of the angle.'
+  function: ∀ i, j, H_ij = Σ_{b ∈ bonds(I), i ∈ b ∧ j ∈ b} [∂²U_b/∂θ_b² ∂θ_b/∂q_i ⊗ ∂θ_b/∂q_j + ∂U_b/∂θ_b ∂²θ_b/∂q_i∂q_j]
+  applies_to:
+  - Angular
+- id: hessian.H19
+  description: 'Scale: an angle does not change when every position (and the box) is scaled about any point, so H is homogeneous of degree -2.'
+  function: ∀ α > 0, H(α q) = α⁻² H(q)
+  applies_to:
+  - Angular
+- id: hessian.H20
+  description: 'Orientation: the angle at the vertex does not change when the two ends are swapped, (i, j, k) -> (k, j, i).'
+  function: ∀ ℬ, H[I(rev(ℬ))] = H[I(ℬ)]
+  applies_to:
+  - Angular

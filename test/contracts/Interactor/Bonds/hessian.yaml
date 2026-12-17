@@ -17,3 +17,14 @@ contracts:
   function: ∀ ℬ₁, ℬ₂, H[I(ℬ₁ ⊎ ℬ₂)] = H[I(ℬ₁)] + H[I(ℬ₂)]
   applies_to:
   - All
+- id: hessian.H16
+  description: 'Translation: the blocks depend only on relative positions (minimum image), so a rigid translation or folding the positions into the box leaves H unchanged.'
+  function: ∀ a ∈ ℝ³, H(q + a) = H(q) ∧ H(wrap(q)) = H(q)
+  applies_to:
+  - Internal
+- id: hessian.H17
+  description: 'Rotation: for isotropic bond terms every block rotates as a tensor. Tested with all bonds shorter than half the box, so that the minimum image does not change under the rotation.'
+  function: ∀ R ∈ SO(3), ∀ i, j, H_ij(R q) = R H_ij(q) Rᵀ
+  applies_to:
+  - Central
+  - Angular
