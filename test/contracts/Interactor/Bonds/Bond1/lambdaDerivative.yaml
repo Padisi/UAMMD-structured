@@ -1,0 +1,22 @@
+# Contracts for the `lambdaDerivative` Computable, valid for every Bond1,
+# added to those of ../lambdaDerivative.yaml and ../../lambdaDerivative.yaml.
+#
+# A Bond1 is U = Σ_{b ∈ bonds(I)} U_b(q_i): each bond b = (i) depends only on the
+# position of its single particle (and on its own parameters, e.g. an anchor
+# point). With one particle per bond the per-particle partition is forced.
+# Only LambdaFixedHarmonicAnisotropic reads λ; the other Bond1 contribute 0
+# (lambdaDerivative.L3).
+# Ids continue the Bonds numbering (L14, L15...) so they stay unique in the tree.
+# Schema, symbols and working rules: ../../../CLAUDE.md
+
+contracts:
+- id: lambdaDerivative.L14
+  description: 'Whole share: each bond gives all its dU_b/dlambda to its only particle (lambdaDerivative.L11 leaves no other choice).'
+  function: ∀ i, U_λ,i = Σ_{b ∈ bonds(I), b = (i)} ∂U_b/∂λ
+  applies_to:
+  - Exact
+- id: lambdaDerivative.L15
+  description: 'Single-particle terms: the dU/dlambda of a particle depends only on its own position.'
+  function: ∀ i ≠ j, ∂U_λ,i/∂q_j = 0
+  applies_to:
+  - Exact

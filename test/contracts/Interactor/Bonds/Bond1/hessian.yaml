@@ -1,0 +1,17 @@
+# Contracts for the `hessian` Computable, valid for every Bond1,
+# added to those of ../hessian.yaml and ../../hessian.yaml.
+#
+# A Bond1 is U = Σ_{b ∈ bonds(I)} U_b(q_i): each bond b = (i) depends only on the
+# position of its single particle (and on its own parameters, e.g. an anchor
+# point). It is an External interaction: hessian.H5 does not apply.
+# Implemented by the Bond1Hessian_ potentials (FixedHarmonic,
+# FixedHarmonicAnisotropic); for the rest H = ⊥ (hessian.H3).
+# Ids continue the Bonds numbering (H23...) so they stay unique in the tree.
+# Schema, symbols and working rules: ../../../CLAUDE.md
+
+contracts:
+- id: hessian.H23
+  description: 'Single-particle terms: with hessian.H10 only the diagonal blocks are nonzero, and each of them depends only on the position of its own particle.'
+  function: ∀ i ≠ j, ∂H_ii/∂q_j = 0
+  applies_to:
+  - All
