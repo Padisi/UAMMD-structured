@@ -28,3 +28,17 @@ contracts:
   applies_to:
   - Central
   - Angular
+  - Dihedral
+- id: hessian.H15
+  description: 'Orientation: reversing the particle order of every bond, (i, j) -> (j, i), (i, j, k) -> (k, j, i), (i, j, k, l) -> (l, k, j, i), leaves the distance, the angle at the vertex and the dihedral unchanged. HarmonicAnisotropic (Bond2, r0 a vector) is not Central and is exempt.'
+  function: ∀ ℬ, H[I(rev(ℬ))] = H[I(ℬ)]
+  applies_to:
+  - Central
+  - Angular
+  - Dihedral
+- id: hessian.H19
+  description: 'Scale: angles and dihedrals do not change when every position (and the box) is scaled about any point, so H is homogeneous of degree -2.'
+  function: ∀ α > 0, H(α q) = α⁻² H(q)
+  applies_to:
+  - Angular
+  - Dihedral

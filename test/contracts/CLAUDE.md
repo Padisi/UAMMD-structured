@@ -42,11 +42,13 @@ contracts:
 
 `applies_to` values: `All`, `Exact`, `ClosedNonExact`, `NonClosed` (force
 classes defined in the meeting), `Internal` (pairs, bonds: internal forces),
-`External` (external fields) and `Central` (each pair or bond term depends
+`External` (external fields), `Central` (each pair or bond term depends
 only on the distance between its two particles, `U_b = U_b(|r_b|)`; every
-Central Interactor is Exact) and `Angular` (each three-particle bond term
+Central Interactor is Exact), `Angular` (each three-particle bond term
 depends only on the angle at its vertex, `U_b = U_b(θ_b)`; every Angular
-Interactor is Exact). New values may be added; agree them first.
+Interactor is Exact) and `Dihedral` (each four-particle bond term depends
+only on its dihedral angle, `U_b = U_b(ψ_b)`; every Dihedral Interactor is
+Exact). New values may be added; agree them first.
 
 The root files (`Interactor/*.yaml`) are the translation of the contracts
 proposal of 2026-12-04 and keep its numbering (C, E, H, V, S, M, L, T, P, K).
@@ -107,6 +109,7 @@ Use only these in `function`. Add new ones here, in the same commit, before usin
 | `r`, `r̂` | `\|r_b\|` / `r_b / \|r_b\|` |
 | `rev(ℬ)` | `ℬ` with the particle order of every tuple reversed |
 | `θ_b` | angle of a three-particle bond `b = (i, j, k)` at the vertex `j`, between `q_i - q_j` and `q_k - q_j` (minimum image) |
+| `ψ_b` | signed dihedral angle of a four-particle bond `b = (i, j, k, l)`, between the planes `(i, j, k)` and `(j, k, l)` (minimum image) |
 | `α` | a positive scale factor (positions and box scaled together) |
 | `R`, `SO(3)` | a rotation / the group of rotations |
 | `𝟙` | 3×3 identity |

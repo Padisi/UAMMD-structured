@@ -1,0 +1,23 @@
+# Contracts for the `hessian` Computable, valid for every Bond4,
+# added to those of ../hessian.yaml and ../../hessian.yaml.
+#
+# A Bond4 is U = Σ_{b ∈ bonds(I)} U_b: each bond b = (i, j, k, l) depends only on
+# the positions of its four particles. For Dihedral bonds U_b = U_b(ψ_b), with
+# ψ_b the signed dihedral angle between the planes (i, j, k) and (j, k, l)
+# (minimum image). All current Bond4 potentials (Dihedral,
+# DihedralCommon_n_K_phi0, Dihedral4, IDP_Fourier) are Dihedral and implement
+# hessian. Rotation, scale and orientation (H17, H19, H15) are in ../hessian.yaml.
+# Ids continue the Bonds numbering (H21, H22...) so they stay unique in the tree.
+# Schema, symbols and working rules: ../../../CLAUDE.md
+
+contracts:
+- id: hessian.H21
+  description: 'Dihedral bonds: chain rule through the dihedral, a term in U_b'''' with the outer product of the dihedral gradients and a term in U_b'' with the second derivative of the dihedral.'
+  function: ∀ i, j, H_ij = Σ_{b ∈ bonds(I), i ∈ b ∧ j ∈ b} [∂²U_b/∂ψ_b² ∂ψ_b/∂q_i ⊗ ∂ψ_b/∂q_j + ∂U_b/∂ψ_b ∂²ψ_b/∂q_i∂q_j]
+  applies_to:
+  - Dihedral
+- id: hessian.H22
+  description: 'End-end block: the gradient of the dihedral with respect to one end depends only on the plane of that end, so ∂²ψ_b/∂q_i∂q_l = 0 and, for a single bond, the block between the two ends is the rank-one outer product of the end gradients.'
+  function: bonds(I) = {(i, j, k, l)} ⇒ H_il = ∂²U_b/∂ψ_b² ∂ψ_b/∂q_i ⊗ ∂ψ_b/∂q_l
+  applies_to:
+  - Dihedral

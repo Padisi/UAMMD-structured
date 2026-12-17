@@ -24,8 +24,3 @@ contracts:
   function: ∀ i ≠ j, H_ij = -Σ_{b ∈ bonds(I), b ∈ {(i, j), (j, i)}} [∂²U_b/∂r² r̂ ⊗ r̂ + (1/r) ∂U_b/∂r (𝟙 - r̂ ⊗ r̂)]
   applies_to:
   - Central
-- id: hessian.H15
-  description: 'Orientation: for central bonds the order of the two particles in each bond does not matter.'
-  function: ∀ ℬ, H[I(rev(ℬ))] = H[I(ℬ)]
-  applies_to:
-  - Central
