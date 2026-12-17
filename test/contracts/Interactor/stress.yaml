@@ -1,21 +1,54 @@
-# Contracts for the `stress` Computable at this level of the Interactor hierarchy.
-# Contracts are inherited by every subdirectory (Interactor -> Bonds -> Bond2 ...).
+# Contracts for the `stress` Computable, valid for every Interactor
+# (inherited by all subdirectories: Interactor -> Bonds -> Bond2 ...).
 #
-# Fields:
-#   id:          unique, stable identifier (e.g. stress.C1)
-#   description: what the contract states, in words
-#   function:    the contract as a mathematical predicate (true/false) over the
-#                arrays the binary outputs (positions, forces, energies...).
-#                No code logic: a theorem-like statement, exact (tolerances
-#                belong to the test, not to the contract). Meant to be reusable
-#                for formal verification later on.
-#   applies_to:  list of Interactor specifications that must satisfy it
-#                (All, Exact, ClosedNonExact, NonClosed, ...)
-#
-# Example:
-#   - id: hessian.C2
-#     description: "For an exact force the Hessian is symmetric and equals the second derivative of the energy"
-#     function: "∀ q, H(q) = H(q)ᵀ ∧ H(q) = ∂²U/∂q²(q)"
-#     applies_to: [Exact]
+# Translated from the contracts proposal of 2026-12-04
+# (structured_paper/paper/planning/proposals/propuest_contracts_computables.pdf),
+# ids keep the proposal's numbering (S1, S2...).
+# Schema, symbols and working rules: ../CLAUDE.md
 
-contracts: []
+contracts:
+- id: stress.S1
+  description: 'Definition and sign: stress = W_tensor = sum over pairs (q_i - q_j) ⊗ F_ij in minimum image, in energy, positive under compression. The index order is declared. sigma = -(K + W_tensor)/V is computed in the measure.'
+  function: 𝒲 = Σ_{i<j} (q_i - q_j) ⊗ F_ij ∧ dim(𝒲) = energy ∧ declared(indexOrder(I, stress))
+  applies_to:
+  - All
+- id: stress.S2
+  description: 'Consistency: W_tensor = -dU/depsilon under homogeneous deformation.'
+  function: 𝒲 = -∂U/∂ε
+  applies_to:
+  - Exact
+- id: stress.S3
+  description: 'Trace: tr W_tensor = W (virial.V9). If merged, virial comes from here.'
+  function: tr 𝒲 = W
+  applies_to:
+  - All
+- id: stress.S4
+  description: 'Invariance: does not depend on absolute positions (virial.V3).'
+  function: ∀ a ∈ ℝ³, 𝒲(q + a) = 𝒲(q) ∧ 𝒲(wrap(q)) = 𝒲(q)
+  applies_to:
+  - All
+- id: stress.S5
+  description: 'Symmetry: symmetric if the forces are central; otherwise the antisymmetric part equals the internal torque density (force.C9).'
+  function: (central(I) ⇒ 𝒲 = 𝒲ᵀ) ∧ axial(𝒲) = -Σ_i τ_i
+  applies_to:
+  - Internal
+- id: stress.S6
+  description: 'Many-body terms: sum_k (q_k - q_ref) ⊗ F_k with the declared partition among the n particles, independent of the reference. Requires force.C9.'
+  function: 𝒲 = Σ_k (q_k - q_ref) ⊗ F_k ∧ ∀ ref, ref', 𝒲(ref) = 𝒲(ref') ∧ declared(partition(I, stress))
+  applies_to:
+  - Internal
+- id: stress.S7
+  description: 'Existence: if an Interactor does not implement stress, requesting it is an error, not 0 and not silence.'
+  function: ¬implements(I, stress) ⇒ 𝒲[I] = ⊥
+  applies_to:
+  - All
+- id: stress.S8
+  description: 'Locality: only the total is unique. The per-particle partition is declared; a local sigma requires averaging over regions larger than the interaction range.'
+  function: declared(partition(I, stress))
+  applies_to:
+  - All
+- id: stress.S9
+  description: 'Same state: reads the same as force (force.C2, C2b, C10).'
+  function: reads(I, stress) = reads(I, force)
+  applies_to:
+  - All

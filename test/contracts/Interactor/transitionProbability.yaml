@@ -1,21 +1,54 @@
-# Contracts for the `transitionProbability` Computable at this level of the Interactor hierarchy.
-# Contracts are inherited by every subdirectory (Interactor -> Bonds -> Bond2 ...).
+# Contracts for the `transitionProbability` Computable, valid for every Interactor
+# (inherited by all subdirectories: Interactor -> Bonds -> Bond2 ...).
 #
-# Fields:
-#   id:          unique, stable identifier (e.g. transitionProbability.C1)
-#   description: what the contract states, in words
-#   function:    the contract as a mathematical predicate (true/false) over the
-#                arrays the binary outputs (positions, forces, energies...).
-#                No code logic: a theorem-like statement, exact (tolerances
-#                belong to the test, not to the contract). Meant to be reusable
-#                for formal verification later on.
-#   applies_to:  list of Interactor specifications that must satisfy it
-#                (All, Exact, ClosedNonExact, NonClosed, ...)
-#
-# Example:
-#   - id: hessian.C2
-#     description: "For an exact force the Hessian is symmetric and equals the second derivative of the energy"
-#     function: "∀ q, H(q) = H(q)ᵀ ∧ H(q) = ∂²U/∂q²(q)"
-#     applies_to: [Exact]
+# Translated from the contracts proposal of 2026-12-04
+# (structured_paper/paper/planning/proposals/propuest_contracts_computables.pdf),
+# ids keep the proposal's numbering (T1, T2...).
+# Schema, symbols and working rules: ../CLAUDE.md
 
-contracts: []
+contracts:
+- id: transitionProbability.T1
+  description: 'Definition: rate k(s -> s'' | q) in 1/time, per channel, plus the destination state. It is not a per-step probability.'
+  function: ∀ channel, k(s → s' | q) ∈ ℝ ∧ dim(k) = 1/time ∧ s' ≠ ⊥
+  applies_to:
+  - All
+- id: transitionProbability.T2
+  description: 'Deterministic: given (q, s) it always returns the same; it does not draw random numbers nor change s (force.C2).'
+  function: k⁽¹⁾(q, s) = k⁽²⁾(q, s) ∧ s⁺ = s
+  applies_to:
+  - All
+- id: transitionProbability.T3
+  description: 'Additivity: rates of different channels accumulate, never overwrite. Independent of the order of neighbours and Interactors (force.C3).'
+  function: k[I₁ ⊕ I₂] = k[I₁] + k[I₂] = k[I₂ ⊕ I₁] ∧ ∀ π, k(q ∘ π) = k(q) ∘ π
+  applies_to:
+  - All
+- id: transitionProbability.T4
+  description: 'Detailed balance: if it is an equilibrium model, the ratio of forward and backward rates follows the same energy(). Otherwise it is declared.'
+  function: (equilibrium(I) ⇒ k(s → s') / k(s' → s) = exp(-β ΔU)) ∧ declared(equilibrium(I))
+  applies_to:
+  - All
+- id: transitionProbability.T5
+  description: 'Shared transitions: an event between two particles is counted once and applied to both at the same time.'
+  function: ∀ e ∈ events(i, j), count(e) = 1 ∧ (applied(e, i) ⇔ applied(e, j))
+  applies_to:
+  - All
+- id: transitionProbability.T6
+  description: 'Existence: if it does not read state it contributes 0 silently; if it reads it and does not implement transitionProbability, error (force.C3).'
+  function: (s ∉ reads(I) ⇒ k[I] = 0) ∧ (s ∈ reads(I) ∧ ¬implements(I, transitionProbability) ⇒ k[I] = ⊥)
+  applies_to:
+  - All
+- id: transitionProbability.T7
+  description: 'Same state: reads q and s; s is frozen during the step (force.C2, C10).'
+  function: reads(I, transitionProbability) = {q, s} ∧ s ∈ Frozen
+  applies_to:
+  - All
+- id: transitionProbability.T8
+  description: 'Groups: zero rates outside G_k (force.C5).'
+  function: ∀ i ∉ G_k, k⁽ᵏ⁾_i = 0
+  applies_to:
+  - All
+- id: transitionProbability.T9
+  description: 'Validity: rates are non-negative and the destination state is valid.'
+  function: k ≥ 0 ∧ s' ∈ States
+  applies_to:
+  - All

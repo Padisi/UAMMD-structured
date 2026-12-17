@@ -1,0 +1,65 @@
+# Contracts for the `force` Computable, valid for every Interactor
+# (inherited by all subdirectories: Interactor -> Bonds -> Bond2 ...).
+#
+# Translated from the contracts proposal of 2026-12-04
+# (structured_paper/paper/planning/proposals/propuest_contracts_computables.pdf),
+# ids keep the proposal's numbering (C1, C2...).
+# Schema, symbols and working rules: ../CLAUDE.md
+
+contracts:
+- id: force.C1
+  description: 'Type: per-particle force and torque (F_i, tau_i) in the laboratory frame; F in energy/length, tau in energy.'
+  function: ∀ i, F_i ∈ ℝ³ ∧ τ_i ∈ ℝ³ ∧ dim(F) = energy/length ∧ dim(τ) = energy
+  applies_to:
+  - All
+- id: force.C2
+  description: 'State: F depends only on q, t, lambda and on properties frozen during the step, which change only between steps and outside sum(). sum() consumes no random numbers and modifies no state.'
+  function: reads(I, force) ⊆ {q, t, λ} ∪ Frozen ∧ F⁽¹⁾(q, t, λ, S) = F⁽²⁾(q, t, λ, S) ∧ S⁺ = S
+  applies_to:
+  - All
+- id: force.C2b
+  description: 'No outputs: F never reads properties written by Interactors (force, energy, torque, magneticField...), otherwise the result would depend on the order.'
+  function: reads(I, force) ∩ 𝒪 = ∅
+  applies_to:
+  - All
+- id: force.C3
+  description: 'Additivity: sum() only accumulates (+=). The total does not depend on the order of the Interactors (up to rounding). Zeroing is the caller''s job. Flags are independent. If an Interactor does not read the variable the Computable is a derivative with respect to, it contributes 0 silently; if it reads it and does not implement the Computable, error.'
+  function: F[I₁ ⊕ I₂] = F[I₁] + F[I₂] = F[I₂ ⊕ I₁] ∧ sum[A ∪ B] = sum[A] + sum[B] ∧ (x ∉ reads(I) ⇒ c[I] = 0) ∧ (x ∈ reads(I) ∧ ¬implements(I, c) ⇒ c[I] = ⊥)
+  applies_to:
+  - All
+- id: force.C4
+  description: 'Periodicity: F is well defined on the torus (U need not be).'
+  function: ∀ q, ∀ k, F(q + L e_k) = F(q)
+  applies_to:
+  - All
+- id: force.C5
+  description: 'Support on the group: for group G_k, F^(k)_i = 0 if i is not in G_k, and F^(k) depends only on the coordinates of G_k and on external fields.'
+  function: (∀ i ∉ G_k, F⁽ᵏ⁾_i = 0) ∧ ∀ q, q', (∀ j ∈ G_k, q_j = q'_j) ⇒ F⁽ᵏ⁾(q) = F⁽ᵏ⁾(q')
+  applies_to:
+  - All
+- id: force.C6
+  description: 'Declared class: every potential declares Exact, ClosedNonExact or NonClosed, and whether it depends on time. Mandatory, no default.'
+  function: class(I) ∈ {Exact, ClosedNonExact, NonClosed} ∧ declared(timeDependent(I))
+  applies_to:
+  - All
+- id: force.C7
+  description: 'Consistency with the energy: energy() gives U with F = -dU, tau = -dU/dphi and sum_i U_i = U. For non-exact forces energy() does not exist (see energy.E2).'
+  function: F_i = -∂U/∂q_i ∧ τ_i = -∂U/∂φ_i ∧ Σ_i U_i = U
+  applies_to:
+  - Exact
+- id: force.C8
+  description: Symmetric Hessian.
+  function: ∀ i, j, ∂F_i/∂q_j = (∂F_j/∂q_i)ᵀ
+  applies_to:
+  - Exact
+  - ClosedNonExact
+- id: force.C9
+  description: 'Internal symmetries: for internal interactions (pairs, bonds) total force and total angular momentum source vanish. External fields declare External and are exempt.'
+  function: Σ_i F_i = 0 ∧ Σ_i (q_i × F_i + τ_i) = 0
+  applies_to:
+  - Internal
+- id: force.C10
+  description: 'Declared compatibility: every Interactor declares which properties it reads; every Integrator declares which ones it evolves inside the step and at which intermediate value it evaluates forces. If an Interactor reads a dynamic variable other than q that the Integrator of its group does not support or have (vel in Brownian dynamics), the simulation aborts.'
+  function: declared(reads(I)) ∧ declared(evolves(J)) ∧ ((∃ x ∈ reads(I) ∩ Dynamic, x ≠ q ∧ x ∉ supports(J(G_I))) ⇒ setup = ⊥)
+  applies_to:
+  - All

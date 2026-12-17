@@ -1,0 +1,54 @@
+# Contracts for the `pairwiseForce` Computable, valid for every Interactor
+# (inherited by all subdirectories: Interactor -> Bonds -> Bond2 ...).
+#
+# Translated from the contracts proposal of 2026-12-04
+# (structured_paper/paper/planning/proposals/propuest_contracts_computables.pdf),
+# ids keep the proposal's numbering (P1, P2...).
+# Schema, symbols and working rules: ../CLAUDE.md
+
+contracts:
+- id: pairwiseForce.P1
+  description: 'Definition: pairwiseForce(s)[i] is the force that i exerts on s = selectedId, computed directly.'
+  function: ∀ i, pairwiseForce(s)[i] = F_{s←i}
+  applies_to:
+  - All
+- id: pairwiseForce.P2
+  description: 'Consistency: the pair forces plus the external part add up to the force of the same force().'
+  function: Σ_i F_{s←i} + F_s^ext = F_s
+  applies_to:
+  - All
+- id: pairwiseForce.P3
+  description: 'No third law: it is not obtained from -F_{i<-s}; for reciprocal forces both coincide, for non-reciprocal ones they do not.'
+  function: reciprocal(I) ⇔ ∀ s, i, F_{s←i} = -F_{i←s}
+  applies_to:
+  - All
+- id: pairwiseForce.P4
+  description: 'Many-body terms: the partition convention for n-body terms is declared, the same as in stress.'
+  function: declared(partition(I, pairwiseForce)) ∧ partition(I, pairwiseForce) = partition(I, stress)
+  applies_to:
+  - All
+- id: pairwiseForce.P5
+  description: 'External fields contribute no pairs: they go into F_s^ext.'
+  function: (∀ s, i, F_{s←i}[I] = 0) ∧ F_s[I] = F_s^ext
+  applies_to:
+  - External
+- id: pairwiseForce.P6
+  description: 'Existence: if an Interactor does not implement pairwiseForce, error, not silence (force.C3).'
+  function: ¬implements(I, pairwiseForce) ⇒ pairwiseForce[I] = ⊥
+  applies_to:
+  - All
+- id: pairwiseForce.P7
+  description: 'Indices: comparisons are made between ids, never between an index and an id (invariant under reordering of particles in memory).'
+  function: ∀ π, pairwiseForce(id(s))[id(i)](q ∘ π) = pairwiseForce(id(s))[id(i)](q)
+  applies_to:
+  - All
+- id: pairwiseForce.P8
+  description: 'Same state: reads the same as force (force.C2, C2b, C10).'
+  function: reads(I, pairwiseForce) = reads(I, force)
+  applies_to:
+  - All
+- id: pairwiseForce.P9
+  description: 'Groups: pairs vanish if i or s is outside G_k (force.C5).'
+  function: i ∉ G_k ∨ s ∉ G_k ⇒ F⁽ᵏ⁾_{s←i} = 0
+  applies_to:
+  - All

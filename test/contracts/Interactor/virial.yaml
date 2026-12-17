@@ -1,21 +1,54 @@
-# Contracts for the `virial` Computable at this level of the Interactor hierarchy.
-# Contracts are inherited by every subdirectory (Interactor -> Bonds -> Bond2 ...).
+# Contracts for the `virial` Computable, valid for every Interactor
+# (inherited by all subdirectories: Interactor -> Bonds -> Bond2 ...).
 #
-# Fields:
-#   id:          unique, stable identifier (e.g. virial.C1)
-#   description: what the contract states, in words
-#   function:    the contract as a mathematical predicate (true/false) over the
-#                arrays the binary outputs (positions, forces, energies...).
-#                No code logic: a theorem-like statement, exact (tolerances
-#                belong to the test, not to the contract). Meant to be reusable
-#                for formal verification later on.
-#   applies_to:  list of Interactor specifications that must satisfy it
-#                (All, Exact, ClosedNonExact, NonClosed, ...)
-#
-# Example:
-#   - id: hessian.C2
-#     description: "For an exact force the Hessian is symmetric and equals the second derivative of the energy"
-#     function: "∀ q, H(q) = H(q)ᵀ ∧ H(q) = ∂²U/∂q²(q)"
-#     applies_to: [Exact]
+# Translated from the contracts proposal of 2026-12-04
+# (structured_paper/paper/planning/proposals/propuest_contracts_computables.pdf),
+# ids keep the proposal's numbering (V1, V2...).
+# Schema, symbols and working rules: ../CLAUDE.md
 
-contracts: []
+contracts:
+- id: virial.V1
+  description: 'Definition: mechanical virial W = sum over pairs (q_i - q_j)·F_ij in minimum image, in energy units, positive if repulsive; P = (2 E_kin + W)/3V.'
+  function: W = Σ_{i<j} (q_i - q_j) · F_ij ∧ dim(W) = energy ∧ P = (2 E_kin + W) / (3 V)
+  applies_to:
+  - All
+- id: virial.V2
+  description: 'Consistency: W = -3V dU/dV under homogeneous dilation, and the tensor equals -dU/depsilon.'
+  function: W = -3 V ∂U/∂V ∧ 𝒲 = -∂U/∂ε
+  applies_to:
+  - Exact
+- id: virial.V3
+  description: 'Invariance: does not depend on absolute positions; unchanged by translating the whole system or by wrapping particles into the box.'
+  function: ∀ a ∈ ℝ³, W(q + a) = W(q) ∧ W(wrap(q)) = W(q)
+  applies_to:
+  - All
+- id: virial.V4
+  description: 'Many-body terms: for n-body terms, sum_k (q_k - q_ref)·F_k with the group unwrapped, independent of the reference particle. Requires force.C9.'
+  function: W = Σ_k (q_k - q_ref) · F_k ∧ ∀ ref, ref', W(ref) = W(ref')
+  applies_to:
+  - Internal
+- id: virial.V5
+  description: 'External fields: with periodic boundary conditions external fields declare their convention or are excluded. In open systems the wall counts.'
+  function: declared(convention(I, virial)) ∨ W[I] = ⊥
+  applies_to:
+  - External
+- id: virial.V6
+  description: 'Existence: if an Interactor does not implement virial, requesting it is an error, not 0 and not silence.'
+  function: ¬implements(I, virial) ⇒ W[I] = ⊥
+  applies_to:
+  - All
+- id: virial.V7
+  description: 'Partition: the total is the physical quantity; the per-particle partition is declared.'
+  function: declared(partition(I, virial))
+  applies_to:
+  - All
+- id: virial.V8
+  description: 'Same state: reads the same as force (force.C2, C2b, C10).'
+  function: reads(I, virial) = reads(I, force)
+  applies_to:
+  - All
+- id: virial.V9
+  description: 'Tensor: if both exist, virial is the trace of stress.'
+  function: W ≠ ⊥ ∧ 𝒲 ≠ ⊥ ⇒ W = tr 𝒲
+  applies_to:
+  - All

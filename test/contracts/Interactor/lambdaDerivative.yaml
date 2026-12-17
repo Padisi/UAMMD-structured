@@ -1,21 +1,60 @@
-# Contracts for the `lambdaDerivative` Computable at this level of the Interactor hierarchy.
-# Contracts are inherited by every subdirectory (Interactor -> Bonds -> Bond2 ...).
+# Contracts for the `lambdaDerivative` Computable, valid for every Interactor
+# (inherited by all subdirectories: Interactor -> Bonds -> Bond2 ...).
 #
-# Fields:
-#   id:          unique, stable identifier (e.g. lambdaDerivative.C1)
-#   description: what the contract states, in words
-#   function:    the contract as a mathematical predicate (true/false) over the
-#                arrays the binary outputs (positions, forces, energies...).
-#                No code logic: a theorem-like statement, exact (tolerances
-#                belong to the test, not to the contract). Meant to be reusable
-#                for formal verification later on.
-#   applies_to:  list of Interactor specifications that must satisfy it
-#                (All, Exact, ClosedNonExact, NonClosed, ...)
-#
-# Example:
-#   - id: hessian.C2
-#     description: "For an exact force the Hessian is symmetric and equals the second derivative of the energy"
-#     function: "∀ q, H(q) = H(q)ᵀ ∧ H(q) = ∂²U/∂q²(q)"
-#     applies_to: [Exact]
+# Translated from the contracts proposal of 2026-12-04
+# (structured_paper/paper/planning/proposals/propuest_contracts_computables.pdf),
+# ids keep the proposal's numbering (L1, L2...).
+# Schema, symbols and working rules: ../CLAUDE.md
 
-contracts: []
+contracts:
+- id: lambdaDerivative.L1
+  description: 'Definition: dU/dlambda with q and the remaining parameters fixed, in energy. The per-particle partition is declared.'
+  function: U_λ = ∂U/∂λ |_{q, p} ∧ dim(U_λ) = energy ∧ declared(partition(I, lambdaDerivative))
+  applies_to:
+  - Exact
+- id: lambdaDerivative.L2
+  description: 'Consistency: matches the central difference of the same energy() in lambda.'
+  function: U_λ(λ) = lim_{h→0} [U(λ + h) - U(λ - h)] / (2h)
+  applies_to:
+  - Exact
+- id: lambdaDerivative.L3
+  description: 'Existence: if the Interactor does not read lambda it contributes 0 silently (force.C3); if it reads it and does not implement lambdaDerivative, error.'
+  function: (λ ∉ reads(I) ⇒ U_λ[I] = 0) ∧ (λ ∈ reads(I) ∧ ¬implements(I, lambdaDerivative) ⇒ U_λ[I] = ⊥)
+  applies_to:
+  - All
+- id: lambdaDerivative.L3b
+  description: 'Existence: only defined for Exact forces.'
+  function: U_λ[I] = ⊥
+  applies_to:
+  - ClosedNonExact
+  - NonClosed
+- id: lambdaDerivative.L4
+  description: 'Declared parameter: with respect to which control parameter it differentiates (global lambda, or lambda_k with its f_k). The reads of force.C10 include global parameters.'
+  function: declared(controlParameter(I)) ∧ controlParameter(I) ∈ reads(I)
+  applies_to:
+  - Exact
+- id: lambdaDerivative.L5
+  description: 'Fixed zero: the zero of U does not depend on lambda (energy.E5).'
+  function: ∂U_ref/∂λ = 0
+  applies_to:
+  - Exact
+- id: lambdaDerivative.L6
+  description: 'Endpoints: dU/dlambda is finite and integrable on [0, 1]; the meaning of each endpoint is declared.'
+  function: (∀ λ ∈ [0, 1], |U_λ(λ)| < ∞) ∧ ∫₀¹ |U_λ| dλ < ∞ ∧ declared(meaning(λ = 0)) ∧ declared(meaning(λ = 1))
+  applies_to:
+  - Exact
+- id: lambdaDerivative.L7
+  description: 'Same state: reads the same as energy plus lambda (force.C2, C10).'
+  function: reads(I, lambdaDerivative) = reads(I, energy) ∪ {λ}
+  applies_to:
+  - Exact
+- id: lambdaDerivative.L8
+  description: 'Groups: zero contribution outside G_k (force.C5).'
+  function: ∀ i ∉ G_k, U⁽ᵏ⁾_λ,i = 0
+  applies_to:
+  - Exact
+- id: lambdaDerivative.L9
+  description: 'Use: equilibrium at each lambda for thermodynamic integration; with varying lambda the measure integrates the work. lambda only changes between steps (force.C2).'
+  function: λ ∈ Frozen
+  applies_to:
+  - Exact

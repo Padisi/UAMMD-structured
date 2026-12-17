@@ -34,14 +34,19 @@ of all its ancestors.
 
 ```yaml
 contracts:
-  - id: hessian.C2                 # <computable>.C<n>, unique and stable; never reuse an id
-    description: "For an exact force the Hessian is symmetric and equals the second derivative of the energy"
-    function: "∀ q, H(q) = H(q)ᵀ ∧ H(q) = ∂²U/∂q²(q)"   # the predicate
-    applies_to: [Exact]            # list of Interactor specifications
+  - id: hessian.H4                 # <computable>.<letter><n>, unique and stable; never reuse an id
+    description: "Symmetry (force.C8). For NonClosed forces the asymmetry is physical."
+    function: "∀ i, j, H_ij = H_jiᵀ"   # the predicate
+    applies_to: [Exact, ClosedNonExact]   # list of Interactor specifications
 ```
 
 `applies_to` values: `All`, `Exact`, `ClosedNonExact`, `NonClosed` (force
-classes defined in the meeting). New values may be added; agree them first.
+classes defined in the meeting), `Internal` (pairs, bonds: internal forces) and
+`External` (external fields). New values may be added; agree them first.
+
+The root files (`Interactor/*.yaml`) are the translation of the contracts
+proposal of 2026-12-04 and keep its numbering (C, E, H, V, S, M, L, T, P, K).
+Contracts split from one row of the proposal get a suffix (`hessian.H2b`).
 
 ## Symbols
 
@@ -63,8 +68,46 @@ Use only these in `function`. Add new ones here, in the same commit, before usin
 | `I`, `I_1 ⊕ I_2` | an Interactor / two Interactors combined |
 | `π` | a permutation (of particle indices or of Interactor order) |
 | `S` | the rest of the particle state (any property the Computable must not modify) |
+| `X⁺` | value of `X` after the call (e.g. `S⁺ = S`: the call modifies nothing) |
+| `X⁽¹⁾`, `X⁽²⁾` | two evaluations with identical inputs (determinism) |
+| `φ_i` | angular coordinates of particle `i` (infinitesimal rotation in the lab frame) |
+| `U_i` | per-particle share of `U` (`Σ_i U_i = U`) |
+| `U_ref` | the declared zero of `U` |
+| `U_λ` | the `lambdaDerivative` output, `∂U/∂λ` |
+| `L`, `e_k` | box length / unit vector along axis `k` |
+| `V`, `E_kin`, `P` | volume / kinetic energy / pressure |
+| `G_k`, `X⁽ᵏ⁾` | particle group `k` / contribution of the Interactor acting on `G_k` |
+| `F_ij` | force on `i` due to `j` (pair term) |
+| `F_{s←i}`, `F_s^ext` | force that `i` exerts on `s` (`pairwiseForce`) / external part of `F_s` |
+| `W`, `𝒲` | scalar virial / virial tensor (`stress`) |
+| `ε` | homogeneous strain of the box |
+| `axial(𝒲)` | axial vector of the antisymmetric part of `𝒲` (`ε_abc 𝒲_bc`, Levi-Civita) |
+| `wrap(q)` | positions folded into the primary box |
+| `q_ref` | reference particle for many-body terms |
+| `m`, `μ_i` | magnetization / magnetic moment of particle `i` |
+| `s`, `s'`, `States` | internal state of a particle / destination state / set of valid states |
+| `k(s → s' \| q)` | transition rate |
+| `β`, `ΔU` | `1/k_B T` / energy difference between states |
+| `J`, `J(G)` | an Integrator / the Integrator of group `G` |
+| `c`, `c[I]` | a Computable / its output for Interactor `I` (e.g. `F[I]`) |
+| `A`, `B`, `sum[A]` | sets of requested Computables (flags) / result of requesting `A` |
+| `⊥` | undefined: requesting it is an error (never `0`) |
+| `setup = ⊥` | the simulation aborts while being set up (validation phase) |
+| `𝒪` | properties written by Interactors (`force`, `energy`, `torque`, `magneticField`...) |
+| `Frozen` | properties constant during a step (changed only between steps) |
+| `Dynamic` | dynamic variables evolved by an Integrator within the step |
+| `Disc(F)` | declared discontinuities of `F` (cutoffs) |
 
-Operators: `∀ ∃ ∧ ∨ ¬ ⇒ ⇔ = ≠ ∈`, `∂ ∂² ∇`, `ᵀ` (transpose), `Σ_i` (sum),
+Predicates on declarations and specifications: `reads(I)`, `reads(I, c)` (properties
+read by `I` to compute `c`), `writes(I, c)`, `evolves(J)`, `supports(J)`,
+`implements(I, c)`, `class(I)`, `declared(x)`, `timeDependent(I)`,
+`temperatureDependent(I)`, `usesEnergy(J)`, `partition(I, c)`, `convention(I, c)`,
+`dofs(I, c)`, `central(I)`, `reciprocal(I)`, `equilibrium(I)`, `longRange(I)`,
+`frame(m)`, `selfInteraction(I)`, `evaluationPoint(J, x)`, `controlParameter(I)`,
+`hasJoint(I, A)`, `id(i)`.
+
+Operators: `∀ ∃ ∧ ∨ ¬ ⇒ ⇔ = ≠ ∈ ∉ ⊆ ∩ ∪ ∅`, `∂ ∂² ∇ ∫ lim`, `ᵀ` (transpose),
+`tr` (trace), `×` (cross product), `⊗` (outer product), `·` (dot product), `Σ_i` (sum),
 `∘` (composition, e.g. `F ∘ π`), `dim(x)` (physical units of `x`, e.g.
 `dim(F) = energy/length`).
 
@@ -74,6 +117,7 @@ Operators: `∀ ∃ ∧ ∨ ¬ ⇒ ⇔ = ≠ ∈`, `∂ ∂² ∇`, `ᵀ` (trans
   - Silva: `hessian`, `lambdaDerivative`, `magneticField`, `transitionProbability`,
     `stress`, `virial`.
   - Joan: `force`, `energy`, `torque`.
+  - No owner yet: `pairwiseForce`, `joint` (joint Computables, e.g. ForceEnergy).
   - Any other Computable: agree the owner before creating its file.
   Touching someone else's file: ask first.
 - **Shared branch `pytest`.** `git pull` before starting, small commits,

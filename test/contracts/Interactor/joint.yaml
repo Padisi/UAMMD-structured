@@ -1,0 +1,49 @@
+# Contracts for the `joint` Computable, valid for every Interactor
+# (inherited by all subdirectories: Interactor -> Bonds -> Bond2 ...).
+#
+# Translated from the contracts proposal of 2026-12-04
+# (structured_paper/paper/planning/proposals/propuest_contracts_computables.pdf),
+# ids keep the proposal's numbering (K1, K2...).
+# Schema, symbols and working rules: ../CLAUDE.md
+
+contracts:
+- id: joint.K1
+  description: 'Equivalence: a joint call gives the same as the separate calls, up to rounding (force.C3).'
+  function: sum[A ∪ B] = sum[A] + sum[B]
+  applies_to:
+  - All
+- id: joint.K2
+  description: 'Exact writing: every requested array is written exactly once per Interactor; arrays not requested are not touched.'
+  function: (∀ c ∈ A, writes(I, c) = 1) ∧ (∀ c ∉ A, c⁺ = c)
+  applies_to:
+  - All
+- id: joint.K3
+  description: 'Fallback: without a joint transverser the individual ones are used; a flag is never dropped.'
+  function: ¬hasJoint(I, A) ⇒ sum[A](I) = Σ_{c ∈ A} sum[{c}](I)
+  applies_to:
+  - All
+- id: joint.K4
+  description: 'Same state: every output corresponds to the same (q, m, lambda, t) (force.C2).'
+  function: ∀ c, c' ∈ A, state(c) = state(c') = (q, m, λ, t)
+  applies_to:
+  - All
+- id: joint.K5
+  description: 'Force and torque: force gives (F, tau); torque is not a separate flag.'
+  function: force = (F, τ) ∧ torque ∉ Flags
+  applies_to:
+  - All
+- id: joint.K6
+  description: 'Existence per flag: the rule of force.C3 applies to each flag separately.'
+  function: ∀ c ∈ A, (x_c ∉ reads(I) ⇒ c[I] = 0) ∧ (x_c ∈ reads(I) ∧ ¬implements(I, c) ⇒ c[I] = ⊥)
+  applies_to:
+  - All
+- id: joint.K7
+  description: 'Single call: Integrators request all their flags in one call; no double calls to dodge the dispatch.'
+  function: calls(J, step) = 1
+  applies_to:
+  - All
+- id: joint.K8
+  description: 'Isolation: measures that request Computables leave the Integrator''s arrays unchanged (the base classes already save and restore).'
+  function: trajectory(J, with measure) = trajectory(J, without measure)
+  applies_to:
+  - All

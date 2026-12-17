@@ -1,0 +1,55 @@
+# Contracts for the `energy` Computable, valid for every Interactor
+# (inherited by all subdirectories: Interactor -> Bonds -> Bond2 ...).
+#
+# Translated from the contracts proposal of 2026-12-04
+# (structured_paper/paper/planning/proposals/propuest_contracts_computables.pdf),
+# ids keep the proposal's numbering (E1, E2...).
+# Schema, symbols and working rules: ../CLAUDE.md
+
+contracts:
+- id: energy.E1
+  description: 'Type: scalar per particle, in energy units. The physical quantity is the total sum_i U_i = U. The per-particle partition is declared.'
+  function: ∀ i, U_i ∈ ℝ ∧ dim(U) = energy ∧ Σ_i U_i = U ∧ declared(partition(I, energy))
+  applies_to:
+  - Exact
+- id: energy.E2
+  description: 'Existence: the energy only exists if the class is Exact (force.C6). Otherwise requesting it is an error, not 0.'
+  function: U[I] = ⊥
+  applies_to:
+  - ClosedNonExact
+  - NonClosed
+- id: energy.E3
+  description: 'Consistency: F = -dU, tau = -dU/dphi and lambdaDerivative = dU/dlambda (force.C7 seen from the energy).'
+  function: F = -∂U/∂q ∧ τ = -∂U/∂φ ∧ U_λ = ∂U/∂λ
+  applies_to:
+  - Exact
+- id: energy.E4
+  description: 'Single-valued on the torus. Stronger than force.C4: a constant force with PBC violates it.'
+  function: ∀ q, ∀ k, U(q + L e_k) = U(q)
+  applies_to:
+  - Exact
+- id: energy.E5
+  description: 'Continuity and zero: U is continuous (shifted at r_c if there is a cutoff). Every Interactor declares its zero and its conventions (e.g. the Ewald boundary condition). The zero does not depend on t or lambda, otherwise dU/dt and the work are ambiguous.'
+  function: U ∈ C⁰ ∧ declared(U_ref) ∧ ∂U_ref/∂t = 0 ∧ ∂U_ref/∂λ = 0
+  applies_to:
+  - Exact
+- id: energy.E6
+  description: 'Same state as the force: reads exactly the same properties as force (force.C2, C2b, C10).'
+  function: reads(I, energy) = reads(I, force)
+  applies_to:
+  - Exact
+- id: energy.E7
+  description: 'Support on the group: U^(k)_i = 0 outside G_k, and it depends only on the coordinates of G_k.'
+  function: (∀ i ∉ G_k, U⁽ᵏ⁾_i = 0) ∧ ∀ q, q', (∀ j ∈ G_k, q_j = q'_j) ⇒ U⁽ᵏ⁾(q) = U⁽ᵏ⁾(q')
+  applies_to:
+  - Exact
+- id: energy.E8
+  description: 'Declared dependencies: whether it depends explicitly on t (protocols; then dU/dt is provided) and whether it is a free or effective energy depending on T.'
+  function: declared(timeDependent(I)) ∧ declared(temperatureDependent(I)) ∧ (timeDependent(I) ⇒ ∂U/∂t ≠ ⊥)
+  applies_to:
+  - Exact
+- id: energy.E9
+  description: 'Use as a criterion: an Integrator that decides with U (minimisation, Monte Carlo) requires every Interactor of its group to be Exact.'
+  function: usesEnergy(J(G)) ∧ (∃ I ∈ G, class(I) ≠ Exact) ⇒ setup = ⊥
+  applies_to:
+  - All

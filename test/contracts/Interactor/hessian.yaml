@@ -1,21 +1,60 @@
-# Contracts for the `hessian` Computable at this level of the Interactor hierarchy.
-# Contracts are inherited by every subdirectory (Interactor -> Bonds -> Bond2 ...).
+# Contracts for the `hessian` Computable, valid for every Interactor
+# (inherited by all subdirectories: Interactor -> Bonds -> Bond2 ...).
 #
-# Fields:
-#   id:          unique, stable identifier (e.g. hessian.C1)
-#   description: what the contract states, in words
-#   function:    the contract as a mathematical predicate (true/false) over the
-#                arrays the binary outputs (positions, forces, energies...).
-#                No code logic: a theorem-like statement, exact (tolerances
-#                belong to the test, not to the contract). Meant to be reusable
-#                for formal verification later on.
-#   applies_to:  list of Interactor specifications that must satisfy it
-#                (All, Exact, ClosedNonExact, NonClosed, ...)
-#
-# Example:
-#   - id: hessian.C2
-#     description: "For an exact force the Hessian is symmetric and equals the second derivative of the energy"
-#     function: "∀ q, H(q) = H(q)ᵀ ∧ H(q) = ∂²U/∂q²(q)"
-#     applies_to: [Exact]
+# Translated from the contracts proposal of 2026-12-04
+# (structured_paper/paper/planning/proposals/propuest_contracts_computables.pdf),
+# ids keep the proposal's numbering (H1, H2...).
+# Schema, symbols and working rules: ../CLAUDE.md
 
-contracts: []
+contracts:
+- id: hessian.H1
+  description: 'Definition: hessian = H = -dF/dq, with the index convention declared: hessian[j] is the block d^2/(dq_s dq_j), with s = selectedId.'
+  function: ∀ j, hessian(s)[j] = H_sj = -∂F_s/∂q_j
+  applies_to:
+  - All
+- id: hessian.H2
+  description: 'Consistency with the force: H matches -dF/dq of the same force (analytic mode vs. central differences).'
+  function: H = -∂F/∂q
+  applies_to:
+  - All
+- id: hessian.H2b
+  description: 'Consistency with the energy: if the force is Exact, H also matches the second derivative of U.'
+  function: H = ∂²U/∂q²
+  applies_to:
+  - Exact
+- id: hessian.H3
+  description: 'Existence: if an Interactor does not implement hessian, requesting it is an error, not a zero contribution.'
+  function: ¬implements(I, hessian) ⇒ H[I] = ⊥
+  applies_to:
+  - All
+- id: hessian.H4
+  description: Symmetry (force.C8). For NonClosed forces the asymmetry is physical.
+  function: ∀ i, j, H_ij = H_jiᵀ
+  applies_to:
+  - Exact
+  - ClosedNonExact
+- id: hessian.H5
+  description: 'Zero modes: for internal interactions every block row sums to zero. External fields are exempt.'
+  function: ∀ i, Σ_j H_ij = 0
+  applies_to:
+  - Internal
+- id: hessian.H6
+  description: 'Same state: reads the same as force (force.C2, C2b, C10). selectedId is a call parameter.'
+  function: reads(I, hessian) = reads(I, force)
+  applies_to:
+  - All
+- id: hessian.H7
+  description: 'Groups: blocks vanish if i or j is outside G_k.'
+  function: i ∉ G_k ∨ j ∉ G_k ⇒ H⁽ᵏ⁾_ij = 0
+  applies_to:
+  - All
+- id: hessian.H8
+  description: 'Degrees of freedom: declares which blocks it provides (translation, and rotation with its convention). What it does not provide does not exist.'
+  function: declared(dofs(I, hessian)) ∧ ∀ b ∉ dofs(I, hessian), H_b = ⊥
+  applies_to:
+  - All
+- id: hessian.H9
+  description: 'Regularity: the discontinuities of F (cutoffs) are declared; H is not defined on them.'
+  function: declared(Disc(F)) ∧ ∀ q ∈ Disc(F), H(q) = ⊥
+  applies_to:
+  - All

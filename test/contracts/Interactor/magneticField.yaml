@@ -1,21 +1,54 @@
-# Contracts for the `magneticField` Computable at this level of the Interactor hierarchy.
-# Contracts are inherited by every subdirectory (Interactor -> Bonds -> Bond2 ...).
+# Contracts for the `magneticField` Computable, valid for every Interactor
+# (inherited by all subdirectories: Interactor -> Bonds -> Bond2 ...).
 #
-# Fields:
-#   id:          unique, stable identifier (e.g. magneticField.C1)
-#   description: what the contract states, in words
-#   function:    the contract as a mathematical predicate (true/false) over the
-#                arrays the binary outputs (positions, forces, energies...).
-#                No code logic: a theorem-like statement, exact (tolerances
-#                belong to the test, not to the contract). Meant to be reusable
-#                for formal verification later on.
-#   applies_to:  list of Interactor specifications that must satisfy it
-#                (All, Exact, ClosedNonExact, NonClosed, ...)
-#
-# Example:
-#   - id: hessian.C2
-#     description: "For an exact force the Hessian is symmetric and equals the second derivative of the energy"
-#     function: "∀ q, H(q) = H(q)ᵀ ∧ H(q) = ∂²U/∂q²(q)"
-#     applies_to: [Exact]
+# Translated from the contracts proposal of 2026-12-04
+# (structured_paper/paper/planning/proposals/propuest_contracts_computables.pdf),
+# ids keep the proposal's numbering (M1, M2...).
+# Schema, symbols and working rules: ../CLAUDE.md
 
-contracts: []
+contracts:
+- id: magneticField.M1
+  description: 'Definition: effective field B_i = -dU/dmu_i in the laboratory frame, in units of B (mu_0 included). Only the part perpendicular to m_i has dynamical content.'
+  function: ∀ i, B_i ∈ ℝ³ ∧ dim(B) = magnetic field
+  applies_to:
+  - All
+- id: magneticField.M2
+  description: 'Consistency: a single U(q, m) gives F, tau, B and energy().'
+  function: F = -∂U/∂q ∧ τ = -∂U/∂φ ∧ ∀ i, B_i = -∂U/∂μ_i
+  applies_to:
+  - Exact
+- id: magneticField.M3
+  description: 'Declared variables: whether m is stored in the body or the laboratory frame, and hence what tau means.'
+  function: declared(frame(m))
+  applies_to:
+  - All
+- id: magneticField.M4
+  description: 'Existence: if an Interactor does not read magnetization its contribution is 0 by construction and is skipped silently. If it reads it and does not implement magneticField, error.'
+  function: (m ∉ reads(I) ⇒ B[I] = 0) ∧ (m ∈ reads(I) ∧ ¬implements(I, magneticField) ⇒ B[I] = ⊥)
+  applies_to:
+  - All
+- id: magneticField.M5
+  description: Independent flags (force.C3). Combined transversers are only an optimisation.
+  function: sum[A ∪ B] = sum[A] + sum[B]
+  applies_to:
+  - All
+- id: magneticField.M6
+  description: 'Self-interaction: whether the self field is excluded, and with which convention, is declared.'
+  function: declared(selfInteraction(I))
+  applies_to:
+  - All
+- id: magneticField.M7
+  description: 'Same state: reads magnetization, which is dynamic under LLG; the Integrator declares with which m it evaluates (the predictor in Heun) (force.C10).'
+  function: m ∈ reads(I, magneticField) ∧ declared(evaluationPoint(J, m))
+  applies_to:
+  - All
+- id: magneticField.M8
+  description: Groups (force.C5).
+  function: ∀ i ∉ G_k, B⁽ᵏ⁾_i = 0
+  applies_to:
+  - All
+- id: magneticField.M9
+  description: 'Long range: the cutoff of a dipolar 1/r^3 interaction is declared (the sum is conditionally convergent and shape dependent), or Ewald is used.'
+  function: longRange(I) ⇒ declared(convention(I, magneticField))
+  applies_to:
+  - All
