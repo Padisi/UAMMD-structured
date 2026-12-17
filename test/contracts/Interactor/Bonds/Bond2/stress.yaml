@@ -1,0 +1,26 @@
+# Contracts for the `stress` Computable, valid for every Bond2,
+# added to those of ../stress.yaml and ../../stress.yaml.
+#
+# A Bond2 is U = Σ_{b ∈ bonds(I)} U_b(r_b): each bond b = (i, j) depends only on
+# its bond vector r_b = q_j - q_i (minimum image).
+# The per-particle partition is still open (meeting of 2026-12-21); S12 is
+# about the total 𝒲 = Σ_i 𝒲_i; S13 holds for any partition by scalar shares.
+# Ids continue the Bonds numbering (S12, S13...) so they stay unique in the tree.
+# Schema, symbols and working rules: ../../../CLAUDE.md
+
+contracts:
+- id: stress.S12
+  description: 'Bond form of stress.S1: each bond contributes (q_i - q_j) ⊗ F_i = -r_b ⊗ ∂U_b/∂r_b, with no reference to absolute positions.'
+  function: 𝒲 = -Σ_{b ∈ bonds(I)} r_b ⊗ ∂U_b/∂r_b
+  applies_to:
+  - Exact
+- id: stress.S13
+  description: 'Central bonds, per particle: each bond tensor is proportional to r̂ ⊗ r̂, so every per-particle stress is symmetric, not only the total (stress.S5). Holds for any partition that gives each particle a scalar share of its bonds'' tensors.'
+  function: ∀ i, 𝒲_i = 𝒲_iᵀ
+  applies_to:
+  - Central
+- id: stress.S14
+  description: 'Orientation: for central bonds the total stress does not depend on the order of the two particles in each bond.'
+  function: ∀ ℬ, 𝒲[I(rev(ℬ))] = 𝒲[I(ℬ)]
+  applies_to:
+  - Central

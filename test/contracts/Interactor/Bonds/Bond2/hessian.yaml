@@ -1,0 +1,31 @@
+# Contracts for the `hessian` Computable, valid for every Bond2,
+# added to those of ../hessian.yaml and ../../hessian.yaml.
+#
+# A Bond2 is U = Σ_{b ∈ bonds(I)} U_b(r_b): each bond b = (i, j) depends only on
+# its bond vector r_b = q_j - q_i (minimum image).
+# Implemented by the Bond2Hessian_ potentials (Harmonic, Fene, LennardJones
+# Type1-3, HarmonicAnisotropic); for the rest H = ⊥ (hessian.H3).
+# Ids continue the Bonds numbering (H12, H13...) so they stay unique in the tree.
+# Schema, symbols and working rules: ../../../CLAUDE.md
+
+contracts:
+- id: hessian.H12
+  description: 'Pair blocks: an off-diagonal block is minus the sum of the Hessians of U_b with respect to r_b over the bonds joining i and j, in either order. The diagonal blocks follow from hessian.H5.'
+  function: ∀ i ≠ j, H_ij = -Σ_{b ∈ bonds(I), b ∈ {(i, j), (j, i)}} ∂²U_b/∂r_b²
+  applies_to:
+  - Exact
+- id: hessian.H13
+  description: 'Symmetric blocks: every 3x3 block is symmetric, since it is the Hessian of a function of the single vector r_b. With hessian.H4, H_ij = H_ji.'
+  function: ∀ i, j, H_ij = H_ijᵀ
+  applies_to:
+  - Exact
+- id: hessian.H14
+  description: 'Central bonds: U_b depends only on r = |r_b|, and each block splits into a radial part (U_b'''') and a transverse part (U_b''/r).'
+  function: ∀ i ≠ j, H_ij = -Σ_{b ∈ bonds(I), b ∈ {(i, j), (j, i)}} [∂²U_b/∂r² r̂ ⊗ r̂ + (1/r) ∂U_b/∂r (𝟙 - r̂ ⊗ r̂)]
+  applies_to:
+  - Central
+- id: hessian.H15
+  description: 'Orientation: for central bonds the order of the two particles in each bond does not matter.'
+  function: ∀ ℬ, H[I(rev(ℬ))] = H[I(ℬ)]
+  applies_to:
+  - Central

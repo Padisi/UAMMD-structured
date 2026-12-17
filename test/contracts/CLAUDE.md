@@ -41,8 +41,10 @@ contracts:
 ```
 
 `applies_to` values: `All`, `Exact`, `ClosedNonExact`, `NonClosed` (force
-classes defined in the meeting), `Internal` (pairs, bonds: internal forces) and
-`External` (external fields). New values may be added; agree them first.
+classes defined in the meeting), `Internal` (pairs, bonds: internal forces),
+`External` (external fields) and `Central` (each pair or bond term depends
+only on the distance between its two particles, `U_b = U_b(|r_b|)`; every
+Central Interactor is Exact). New values may be added; agree them first.
 
 The root files (`Interactor/*.yaml`) are the translation of the contracts
 proposal of 2026-12-04 and keep its numbering (C, E, H, V, S, M, L, T, P, K).
@@ -99,6 +101,10 @@ Use only these in `function`. Add new ones here, in the same commit, before usin
 | `Disc(F)` | declared discontinuities of `F` (cutoffs) |
 | `bonds(I)`, `b` | multiset of particle tuples of a Bond Interactor / one bond (tuple) in it |
 | `ℬ`, `I(ℬ)` | a bond list (multiset of tuples) / the same Interactor built with bond list `ℬ` |
+| `U_b`, `r_b` | energy of bond `b` / bond vector of a two-particle bond `b = (i, j)`: `q_j - q_i` in minimum image |
+| `r`, `r̂` | `\|r_b\|` / `r_b / \|r_b\|` |
+| `rev(ℬ)` | `ℬ` with the particle order of every tuple reversed |
+| `𝟙` | 3×3 identity |
 
 Predicates on declarations and specifications: `reads(I)`, `reads(I, c)` (properties
 read by `I` to compute `c`), `writes(I, c)`, `evolves(J)`, `supports(J)`,
@@ -108,7 +114,7 @@ read by `I` to compute `c`), `writes(I, c)`, `evolves(J)`, `supports(J)`,
 `frame(m)`, `selfInteraction(I)`, `evaluationPoint(J, x)`, `controlParameter(I)`,
 `hasJoint(I, A)`, `id(i)`.
 
-Operators: `∀ ∃ ∧ ∨ ¬ ⇒ ⇔ = ≠ ∈ ∉ ⊆ ∩ ∪ ∅`, `⊎` (multiset union), `∂ ∂² ∇ ∫ lim`, `ᵀ` (transpose),
+Operators: `∀ ∃ ∧ ∨ ¬ ⇒ ⇔ = ≠ ∈ ∉ ⊆ ∩ ∪ ∅`, `|x|` (norm), `⊎` (multiset union), `∂ ∂² ∇ ∫ lim`, `ᵀ` (transpose),
 `tr` (trace), `×` (cross product), `⊗` (outer product), `·` (dot product), `Σ_i` (sum),
 `∘` (composition, e.g. `F ∘ π`), `dim(x)` (physical units of `x`, e.g.
 `dim(F) = energy/length`).

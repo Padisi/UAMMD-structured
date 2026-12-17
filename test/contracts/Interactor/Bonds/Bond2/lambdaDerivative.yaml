@@ -1,0 +1,20 @@
+# Contracts for the `lambdaDerivative` Computable, valid for every Bond2,
+# added to those of ../lambdaDerivative.yaml and ../../lambdaDerivative.yaml.
+#
+# A Bond2 is U = Σ_{b ∈ bonds(I)} U_b(r_b): each bond b = (i, j) depends only on
+# its bond vector r_b = q_j - q_i (minimum image).
+# Only LambdaHarmonic reads λ; the other Bond2 contribute 0 (lambdaDerivative.L3).
+# Ids continue the Bonds numbering (L12, L13...) so they stay unique in the tree.
+# Schema, symbols and working rules: ../../../CLAUDE.md
+
+contracts:
+- id: lambdaDerivative.L12
+  description: 'Bond form and invariance: the total is the sum of each bond''s dU_b/dlambda at fixed r_b, so the per-particle output does not change under a rigid translation or when positions are folded into the box.'
+  function: Σ_i U_λ,i = Σ_{b ∈ bonds(I)} ∂U_b/∂λ |_{r_b} ∧ ∀ a ∈ ℝ³, ∀ i, U_λ,i(q + a) = U_λ,i(q) ∧ U_λ,i(wrap(q)) = U_λ,i(q)
+  applies_to:
+  - Exact
+- id: lambdaDerivative.L13
+  description: 'Orientation: for central bonds the total dU/dlambda does not depend on the order of the two particles in each bond.'
+  function: ∀ ℬ, Σ_i U_λ,i[I(rev(ℬ))] = Σ_i U_λ,i[I(ℬ)]
+  applies_to:
+  - Central
