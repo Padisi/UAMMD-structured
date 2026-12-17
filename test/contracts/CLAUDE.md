@@ -73,7 +73,8 @@ Operators: `∀ ∃ ∧ ∨ ¬ ⇒ ⇔ = ≠ ∈`, `∂ ∂² ∇`, `ᵀ` (trans
 - **Ownership by file.** Each person edits only their own YAML files:
   - Silva: `hessian`, `lambdaDerivative`, `magneticField`, `transitionProbability`,
     `stress`, `virial`.
-  - Joan: `torque` and the other Computables, unless agreed otherwise.
+  - Joan: `force`, `energy`, `torque`.
+  - Any other Computable: agree the owner before creating its file.
   Touching someone else's file: ask first.
 - **Shared branch `pytest`.** `git pull` before starting, small commits,
   `git add` only the files you changed (never `git add .`: there are untracked
